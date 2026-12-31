@@ -1,0 +1,259 @@
+#!/usr/local/bin/python3
+"""Comandos usados pela tela, sempre com resposta em JSON."""
+import json
+import os
+import signal
+import subprocess
+import sys
+import time
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib import banco, correlacao, ensaio, inteligencia, postura, regras, relatorio, resposta  # noqa: E402
+from lib.config import Config  # noqa: E402
+from lib.detectores import CATALOGO  # noqa: E402
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+PID = '/var/run/pantherad.pid'
+
+
+def _rodando():
+    try:
+        with open(PID) as f:
+            os.kill(int(f.read()), 0)
+        return True
+    except (OSError, ValueError):
+        return False
+
+
+def _avisar_servico():
+    try:
+        with open(PID) as f:
+            os.kill(int(f.read()), signal.SIGHUP)
+    except (OSError, ValueError):
+        pass
+
+
+def _nomes(db):
+    return {a['ip']: a for a in banco.linhas(db, 'SELECT ip, nome, usuario FROM ativo')}
+
+
+def resumo(db, cfg):
+    agora, hora = time.time(), int(time.time() // 3600)
+    ids = subprocess.run(['/bin/pgrep', '-q', '-x', 'suricata'], capture_output=True).returncode == 0
+    nota = postura.avaliar(cfg, db=db)
+    por_hora = {l['hora']: l for l in banco.linhas(
+        db, 'SELECT hora, sum(enviados) AS enviados, sum(recebidos) AS recebidos, sum(conexoes) AS conexoes FROM conversa WHERE hora > ? GROUP BY hora', (hora - 24,))}
+    return {
+        'ligado': cfg.ligado, 'rodando': _rodando(), 'conter': cfg.conter, 'suricata': ids,
+        'bloqueia': (cfg.xml.findtext('OPNsense/IDS/general/mode') or 'pcap') in ('netmap', 'divert'),
+        'batida': banco.ler_estado(db, 'batida', {}), 'inicio': banco.ler_estado(db, 'inicio'),
+        'nota': nota['nota'], 'conceito': nota['conceito'], 'pendencias': sum(not i['certo'] for i in nota['itens']),
+        'incidentes': banco.linhas(db, "SELECT i.*, a.nome, a.usuario FROM incidente i LEFT JOIN ativo a ON a.ip = i.ip "
+                                       "WHERE i.estado = 'aberto' ORDER BY i.risco DESC, i.atualizado DESC LIMIT 6"),
+        'abertos': db.execute("SELECT count(*) FROM incidente WHERE estado = 'aberto' AND risco >= 20").fetchone()[0],
+        'dispositivos': db.execute('SELECT count(*) FROM ativo WHERE ultimo > ?', (agora - 86400,)).fetchone()[0],
+        'em_quarentena': len(resposta.ativas(db, 'quarentena')), 'bloqueados': len(resposta.ativas(db, 'bloqueio')),
+        'arquivos': {l['veredito']: l['n'] for l in banco.linhas(db, 'SELECT veredito, count(*) AS n FROM arquivo WHERE quando > ? GROUP BY veredito', (agora - 86400,))},
+        'indicadores': db.execute('SELECT count(*) FROM indicador').fetchone()[0],
+        'trafego': [{'hora': h * 3600, **{k: por_hora.get(h, {}).get(k) or 0 for k in ('enviados', 'recebidos', 'conexoes')}} for h in range(hora - 23, hora + 1)],
+        'aplicativos': aplicativos_vistos(db, 24)[:8],
+        'maiores': banco.linhas(db, 'SELECT c.origem AS ip, a.nome, a.usuario, sum(c.enviados) AS enviados, sum(c.recebidos) AS recebidos FROM conversa c '
+                                    'LEFT JOIN ativo a ON a.ip = c.origem WHERE c.hora > ? GROUP BY c.origem ORDER BY sum(c.enviados + c.recebidos) DESC LIMIT 8', (hora - 24,)),
+    }
+
+
+def aplicativos_vistos(db, horas):
+    dominios = {d: a for a in regras.catalogo()['aplicativos'] for d in a['dominios']}
+    vistos = {}
+    for l in banco.linhas(db, 'SELECT nome, origem, sum(vezes) AS n FROM nome WHERE hora > ? GROUP BY nome, origem', (int(time.time() // 3600) - horas,)):
+        partes = l['nome'].split('.')
+        app = next((dominios[c] for c in ('.'.join(partes[i:]) for i in range(len(partes) - 1)) if c in dominios), None)
+        if app:
+            v = vistos.setdefault(app['id'], {'id': app['id'], 'nome': app['nome'], 'categoria': app['categoria'], 'vezes': 0, 'origens': set()})
+            v['vezes'] += l['n']
+            v['origens'].add(l['origem'])
+    for v in vistos.values():
+        v['dispositivos'] = len(v.pop('origens'))
+    return sorted(vistos.values(), key=lambda v: -v['vezes'])
+
+
+def incidentes(db, cfg, estado='aberto'):
+    lista = banco.linhas(db, 'SELECT i.*, a.nome, a.usuario, (SELECT count(*) FROM sinal s WHERE s.incidente = i.id) AS sinais FROM incidente i '
+                             'LEFT JOIN ativo a ON a.ip = i.ip ' + ('' if estado == 'todos' else 'WHERE i.estado = ? ') +
+                         'ORDER BY i.risco DESC, i.atualizado DESC LIMIT 500', () if estado == 'todos' else (estado,))
+    presos = {a['alvo'] for a in resposta.ativas(db, 'quarentena')}
+    for i in lista:
+        i['quarentena'] = i['ip'] in presos
+        i['dominio'] = cfg.dominio_de(i['ip'])
+    return {'incidentes': lista, 'dominios': [d['nome'] for d in cfg.dominios]}
+
+
+def incidente(db, cfg, numero):
+    linha = db.execute('SELECT i.*, a.nome, a.usuario, a.mac, a.primeiro AS visto_desde FROM incidente i LEFT JOIN ativo a ON a.ip = i.ip WHERE i.id = ?',
+                       (int(numero),)).fetchone()
+    if linha is None:
+        return {'ok': False, 'mensagem': 'Incidente não encontrado.'}
+    sinais = banco.linhas(db, 'SELECT * FROM sinal WHERE incidente = ?', (int(numero),))
+    alvos = {}
+    for s in sinais:
+        destino = json.loads(s['detalhe'] or '{}').get('destino') or s['alvo']
+        if resposta.util.endereco(destino) and not resposta.util.em_redes(destino, resposta.util.ler_redes(cfg.redes)):
+            alvos[destino] = s['alvo']
+    presas = {a['alvo']: a for a in resposta.ativas(db)}
+    return {'ok': True, 'incidente': dict(linha), 'etapas': correlacao.historia(sinais), 'recomendacoes': correlacao.recomendacoes(sinais),
+            'quarentena': presas.get(linha['ip']), 'destinos': [{'ip': ip, 'nome': n, 'bloqueio': presas.get(ip)} for ip, n in alvos.items()]}
+
+
+def mudar_incidente(db, cfg, numero, estado):
+    if estado not in ('aberto', 'resolvido', 'falso'):
+        return {'ok': False, 'mensagem': 'Estado desconhecido.'}
+    db.execute('UPDATE incidente SET estado = ? WHERE id = ?', (estado, int(numero)))
+    if not db.execute('SELECT 1 FROM incidente WHERE id = ?', (int(numero),)).fetchone():
+        return {'ok': False, 'mensagem': 'Incidente não encontrado.'}
+    correlacao.atualizar(db, int(numero))
+    db.commit()
+    return {'ok': True}
+
+
+def silenciar(db, cfg, numero, alcance):
+    """Deixa de avisar sobre um sinal: só para este dispositivo e destino, ou para o destino em toda a rede."""
+    s = db.execute('SELECT * FROM sinal WHERE id = ?', (int(numero),)).fetchone()
+    if s is None:
+        return {'ok': False, 'mensagem': 'Sinal não encontrado.'}
+    if alcance == 'todos' and not s['alvo']:
+        return {'ok': False, 'mensagem': 'Este sinal não tem destino, então só pode ser silenciado para o dispositivo.'}
+    ip = '' if alcance == 'todos' else s['ip']
+    db.execute('INSERT INTO silencio (detector, ip, alvo, quando, motivo) VALUES (?, ?, ?, ?, ?)', (s['detector'], ip, s['alvo'], time.time(), s['titulo']))
+    db.execute('DELETE FROM sinal WHERE detector = ? AND alvo = ? AND (? = \'\' OR ip = ?)', (s['detector'], s['alvo'], ip, ip))
+    if db.execute('SELECT 1 FROM sinal WHERE incidente = ?', (s['incidente'],)).fetchone():
+        correlacao.atualizar(db, s['incidente'])
+    else:
+        db.execute("UPDATE incidente SET estado = 'falso', risco = 0 WHERE id = ?", (s['incidente'],))
+        db.execute('UPDATE ativo SET risco = 0 WHERE ip = ?', (s['ip'],))
+    db.commit()
+    return {'ok': True}
+
+
+def silencios(db, cfg):
+    return {'silencios': [{**s, 'nome': CATALOGO[s['detector']][2]} for s in banco.linhas(db, 'SELECT * FROM silencio ORDER BY id DESC')]}
+
+
+def reativar(db, cfg, numero):
+    db.execute('DELETE FROM silencio WHERE id = ?', (int(numero),))
+    db.commit()
+    return {'ok': True}
+
+
+def dispositivos(db, cfg):
+    hora = int(time.time() // 3600) - 24
+    presos = {a['alvo'] for a in resposta.ativas(db, 'quarentena')}
+    lista = banco.linhas(db, 'SELECT a.*, t.enviados, t.recebidos, t.destinos FROM ativo a LEFT JOIN (SELECT origem, sum(enviados) AS enviados, '
+                             'sum(recebidos) AS recebidos, count(DISTINCT destino) AS destinos FROM conversa WHERE hora > ? GROUP BY origem) t '
+                             'ON t.origem = a.ip ORDER BY a.risco DESC, a.ultimo DESC LIMIT 5000', (hora,))
+    for a in lista:
+        a['quarentena'] = a['ip'] in presos
+        a['dominio'] = cfg.dominio_de(a['ip'])
+    return {'dispositivos': lista, 'dominios': [d['nome'] for d in cfg.dominios]}
+
+
+def dispositivo(db, cfg, ip):
+    hora = int(time.time() // 3600) - 24 * 7
+    linha = db.execute('SELECT * FROM ativo WHERE ip = ?', (ip,)).fetchone()
+    if linha is None:
+        return {'ok': False, 'mensagem': 'Dispositivo não encontrado.'}
+    return {'ok': True, 'dispositivo': dict(linha),
+            'destinos': banco.linhas(db, 'SELECT c.destino, c.porta, max(c.app) AS app, sum(c.conexoes) AS conexoes, sum(c.enviados) AS enviados, sum(c.recebidos) AS recebidos, '
+                                         '(SELECT n.nome FROM nome n WHERE n.origem = c.origem AND n.destino = c.destino LIMIT 1) AS nome FROM conversa c '
+                                         'WHERE c.origem = ? AND c.hora > ? GROUP BY c.destino, c.porta ORDER BY sum(c.enviados + c.recebidos) DESC LIMIT 50', (ip, hora)),
+            'nomes': banco.linhas(db, 'SELECT nome, sum(vezes) AS vezes, max(hora) * 3600 AS ultima FROM nome WHERE origem = ? AND hora > ? GROUP BY nome ORDER BY vezes DESC LIMIT 50', (ip, hora)),
+            'incidentes': banco.linhas(db, 'SELECT * FROM incidente WHERE ip = ? ORDER BY id DESC LIMIT 20', (ip,))}
+
+
+def arquivos(db, cfg):
+    return {'arquivos': banco.linhas(db, "SELECT * FROM arquivo ORDER BY veredito = 'limpo', quando DESC LIMIT 1000")}
+
+
+def acoes(db, cfg):
+    agora = time.time()
+    lista = banco.linhas(db, 'SELECT * FROM acao ORDER BY id DESC LIMIT 500')
+    for a in lista:
+        a['ativa'] = a['desfeita'] is None and (a['expira'] is None or a['expira'] > agora)
+    return {'acoes': lista}
+
+
+def agir(db, cfg, tipo, alvo, minutos, autor, motivo):
+    return resposta.aplicar(db, cfg, tipo, alvo, motivo, autor, int(minutos) or None)
+
+
+def desfazer(db, cfg, numero):
+    return resposta.desfazer(db, int(numero))
+
+
+def opcoes_aplicativos(db, cfg):
+    print(json.dumps({a['id']: '%s: %s' % (a['categoria'], a['nome']) for a in regras.catalogo()['aplicativos']}, ensure_ascii=False))
+
+
+def catalogo(db, cfg):
+    vistos = {v['id']: v for v in aplicativos_vistos(db, 24 * 7)}
+    return {'aplicativos': [{**a, 'vezes': vistos.get(a['id'], {}).get('vezes', 0), 'dispositivos': vistos.get(a['id'], {}).get('dispositivos', 0)}
+                            for a in regras.catalogo()['aplicativos']]}
+
+
+def maquina(db, cfg):
+    memoria = int(subprocess.run(['/sbin/sysctl', '-n', 'hw.physmem'], capture_output=True, text=True).stdout or 0)
+    try:
+        with open('/var/run/dmesg.boot', encoding='utf-8', errors='replace') as f:
+            vetorial = 'SSSE3' in f.read()
+    except OSError:
+        vetorial = False
+    return {'ok': True, 'memoria_mb': memoria >> 20, 'vetorial': vetorial}
+
+
+def modulos(db, cfg):
+    with open(os.path.join(BASE, 'dados', 'modulos.json'), encoding='utf-8') as f:
+        lista = json.load(f)['modulos']
+    instalados = set(subprocess.run(['/usr/local/sbin/pkg-static', 'query', '%n'], capture_output=True, text=True).stdout.split())
+    for m in lista:
+        m['instalado'] = m['origem'] != 'pacote' or m['pacote'] in instalados
+    return {'modulos': lista}
+
+
+def fontes(db, cfg):
+    return {'fontes': banco.linhas(db, 'SELECT * FROM fonte ORDER BY nome')}
+
+
+def atualizar_fontes(db, cfg):
+    if not cfg.ligado or not cfg.inteligencia:
+        return {'ok': True, 'fontes': []}
+    lista = inteligencia.atualizar(db, cfg)
+    if cfg.inteligencia_bloquear:
+        ips = [l['valor'] for l in banco.linhas(db, "SELECT valor FROM indicador WHERE tipo = 'ip'")
+               if not resposta.util.em_redes(l['valor'].split('/')[0], resposta.util.ler_redes(cfg.excecoes))]
+        resposta.trocar_tabela('indicadores', ips)
+    else:
+        resposta.trocar_tabela('indicadores', [])
+    _avisar_servico()
+    return {'ok': True, 'fontes': lista}
+
+
+COMANDOS = {
+    'resumo': resumo, 'incidentes': incidentes, 'incidente': incidente, 'mudar_incidente': mudar_incidente, 'silenciar': silenciar,
+    'silencios': silencios, 'reativar': reativar, 'dispositivos': dispositivos, 'dispositivo': dispositivo, 'arquivos': arquivos, 'acoes': acoes,
+    'agir': agir, 'desfazer': desfazer, 'opcoes_aplicativos': opcoes_aplicativos, 'catalogo': catalogo, 'modulos': modulos, 'fontes': fontes,
+    'maquina': maquina, 'atualizar_fontes': atualizar_fontes, 'postura': lambda db, cfg: postura.avaliar(cfg, db=db),
+    'relatorio': lambda db, cfg, dias: relatorio.gerar(db, cfg, dias, aplicativos_vistos),
+    'ensaio': lambda db, cfg, tipo, valor, origens='', dias='7': ensaio.ensaiar(db, tipo, valor, origens, min(90, int(dias))),
+}
+
+
+def main():
+    try:
+        r = COMANDOS[sys.argv[1]](banco.abrir(), Config(), *sys.argv[2:])
+    except (KeyError, IndexError, TypeError, ValueError):
+        r = {'ok': False, 'mensagem': 'Pedido inválido.'}
+    if r is not None:
+        print(json.dumps(r, ensure_ascii=False))
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,23 @@
+<form>
+    <field>
+        <id>panthera.miragem.ligado</id>
+        <label>Ligar as iscas</label>
+        <type>checkbox</type>
+        <help>Abre portas falsas no firewall. Quem tocar nelas vira incidente.</help>
+    </field>
+    <field>
+        <id>panthera.miragem.portas</id>
+        <label>Portas de isca</label>
+        <type>text</type>
+        <help>Separadas por vírgula. Portas usadas por um serviço de verdade são ignoradas.</help>
+    </field>
+    <field>
+        <id>panthera.miragem.enderecos</id>
+        <label>Endereços das iscas</label>
+        <type>select_multiple</type>
+        <help>Vazio usa todos os endereços do firewall. Para parecer outro computador, crie um IP virtual e informe aqui.</help>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <advanced>true</advanced>
+    </field>
+</form>

@@ -1,0 +1,77 @@
+<model>
+    <mount>//OPNsense/Panthera</mount>
+    <version>1.0.0</version>
+    <description>Panthera NGFW</description>
+    <items>
+        <geral>
+            <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
+            <modo type="OptionField">
+                <Default>observar</Default><Required>Y</Required>
+                <OptionValues>
+                    <observar>Observar: avisa e espera você decidir</observar>
+                    <conter>Conter: isola sozinho quando o risco é alto</conter>
+                </OptionValues>
+            </modo>
+            <limiar type="IntegerField"><Default>80</Default><Required>Y</Required><MinimumValue>50</MinimumValue><MaximumValue>100</MaximumValue><ValidationMessage>Use um valor de 50 a 100.</ValidationMessage></limiar>
+            <quarentena_min type="IntegerField"><Default>60</Default><Required>Y</Required><MinimumValue>0</MinimumValue><MaximumValue>43200</MaximumValue><ValidationMessage>Use um valor de 0 a 43200 minutos.</ValidationMessage></quarentena_min>
+            <limiar_risco type="IntegerField"><Default>50</Default><Required>Y</Required><MinimumValue>10</MinimumValue><MaximumValue>100</MaximumValue><ValidationMessage>Use um valor de 10 a 100.</ValidationMessage></limiar_risco>
+            <sensibilidade type="OptionField">
+                <Default>media</Default><Required>Y</Required>
+                <OptionValues><baixa>Baixa: menos avisos</baixa><media>Média</media><alta>Alta: avisa mais cedo</alta></OptionValues>
+            </sensibilidade>
+            <retencao type="IntegerField"><Default>14</Default><Required>Y</Required><MinimumValue>1</MinimumValue><MaximumValue>90</MaximumValue><ValidationMessage>Use um valor de 1 a 90 dias.</ValidationMessage></retencao>
+            <redes type="NetworkField"><Default>10.0.0.0/8,172.16.0.0/12,192.168.0.0/16</Default><Required>Y</Required><Multiple>Y</Multiple><AsList>Y</AsList><WildcardEnabled>N</WildcardEnabled><ValidationMessage>Informe redes válidas, como 192.168.0.0/16.</ValidationMessage></redes>
+            <excecoes type="NetworkField"><Multiple>Y</Multiple><AsList>Y</AsList><WildcardEnabled>N</WildcardEnabled><ValidationMessage>Informe endereços ou redes válidos.</ValidationMessage></excecoes>
+        </geral>
+        <aplicativos>
+            <politica type="ArrayField">
+                <ligada type="BooleanField"><Default>1</Default><Required>Y</Required></ligada>
+                <nome type="TextField"><Required>Y</Required><Mask>/^.{1,80}$/u</Mask><ValidationMessage>Dê um nome de até 80 caracteres.</ValidationMessage></nome>
+                <aplicativos type="JsonKeyValueStoreField"><ConfigdPopulateAct>panthera opcoes_aplicativos</ConfigdPopulateAct><ConfigdPopulateTTL>300</ConfigdPopulateTTL><Multiple>Y</Multiple><Required>Y</Required><ValidationMessage>Escolha pelo menos um aplicativo.</ValidationMessage></aplicativos>
+                <origens type="NetworkField"><Multiple>Y</Multiple><AsList>Y</AsList><WildcardEnabled>N</WildcardEnabled><ValidationMessage>Informe endereços ou redes válidos.</ValidationMessage></origens>
+                <dominio type="ModelRelationField"><Model><dominios><source>OPNsense.Panthera.Panthera</source><items>dominios.dominio</items><display>nome</display></dominios></Model><ValidationMessage>Domínio não encontrado.</ValidationMessage></dominio>
+                <acao type="OptionField"><Default>avisar</Default><Required>Y</Required><OptionValues><avisar>Só registrar</avisar><bloquear>Bloquear</bloquear></OptionValues></acao>
+            </politica>
+        </aplicativos>
+        <dominios>
+            <dominio type="ArrayField">
+                <ligado type="BooleanField"><Default>1</Default><Required>Y</Required></ligado>
+                <nome type="TextField"><Required>Y</Required><Mask>/^[\p{L}\p{N} ._-]{1,40}$/u</Mask><ValidationMessage>Use até 40 letras, números, espaços, ponto, hífen ou sublinhado.</ValidationMessage><Constraints><check001><ValidationMessage>Já existe um domínio com esse nome.</ValidationMessage><type>UniqueConstraint</type></check001></Constraints></nome>
+                <interfaces type="InterfaceField"><Required>Y</Required><Multiple>Y</Multiple><ValidationMessage>Escolha pelo menos uma interface.</ValidationMessage></interfaces>
+                <compartilhados type="NetworkField"><Multiple>Y</Multiple><AsList>Y</AsList><WildcardEnabled>N</WildcardEnabled><ValidationMessage>Informe endereços ou redes válidos.</ValidationMessage></compartilhados>
+                <internet type="BooleanField"><Default>1</Default><Required>Y</Required></internet>
+                <gerencia type="BooleanField"><Default>0</Default><Required>Y</Required></gerencia>
+            </dominio>
+        </dominios>
+        <dlp>
+            <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
+            <tipos type="OptionField"><Default>cpf,cnpj,cartao</Default><Multiple>Y</Multiple><OptionValues><cpf>CPF</cpf><cnpj>CNPJ</cnpj><cartao>Cartão de pagamento</cartao></OptionValues></tipos>
+            <termos type="CSVListField"><Mask>/^[^\r\n"]*$/u</Mask><ValidationMessage>Os termos não podem ter aspas.</ValidationMessage></termos>
+            <bloquear type="BooleanField"><Default>0</Default><Required>Y</Required></bloquear>
+        </dlp>
+        <malware>
+            <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
+            <clamav type="BooleanField"><Default>1</Default><Required>Y</Required></clamav>
+            <bloquear type="BooleanField"><Default>1</Default><Required>Y</Required></bloquear>
+            <cape_url type="UrlField"><ValidationMessage>Informe um endereço completo, como https://cape.exemplo.com.br.</ValidationMessage></cape_url>
+            <cape_chave type="UpdateOnlyTextField"/>
+        </malware>
+        <miragem>
+            <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
+            <portas type="CSVListField"><Default>23,445,1433,3389,5900</Default></portas>
+            <enderecos type="NetworkField"><Multiple>Y</Multiple><AsList>Y</AsList><NetMaskAllowed>N</NetMaskAllowed><WildcardEnabled>N</WildcardEnabled><ValidationMessage>Informe endereços do próprio firewall.</ValidationMessage></enderecos>
+        </miragem>
+        <inteligencia>
+            <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
+            <bloquear type="BooleanField"><Default>0</Default><Required>Y</Required></bloquear>
+            <fontes>
+                <fonte type="ArrayField">
+                    <ligada type="BooleanField"><Default>1</Default><Required>Y</Required></ligada>
+                    <nome type="TextField"><Required>Y</Required><Mask>/^.{1,60}$/u</Mask><Constraints><check001><ValidationMessage>Já existe uma lista com esse nome.</ValidationMessage><type>UniqueConstraint</type></check001></Constraints></nome>
+                    <tipo type="OptionField"><Default>ip</Default><Required>Y</Required><OptionValues><ip>Endereços IP</ip><dominio>Domínios</dominio><sha256>Arquivos (SHA-256)</sha256><ja3>Programas (JA3)</ja3><ja4>Programas (JA4)</ja4></OptionValues></tipo>
+                    <url type="UrlField"><Required>Y</Required><ValidationMessage>Informe um endereço https.</ValidationMessage></url>
+                </fonte>
+            </fontes>
+        </inteligencia>
+    </items>
+</model>

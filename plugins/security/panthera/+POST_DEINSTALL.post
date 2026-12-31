@@ -1,0 +1,10 @@
+#!/bin/sh
+
+# Tira do Suricata o que o Panthera acrescentou. O histórico em /var/db/panthera fica.
+rm -f /usr/local/etc/suricata/conf.d/panthera.yaml \
+      /usr/local/etc/suricata/rules/panthera.rules \
+      /usr/local/etc/suricata/rules/panthera.sha256 \
+      /etc/rc.conf.d/pantherad
+configctl template reload OPNsense/IDS > /dev/null 2>&1 || :
+configctl ids reload > /dev/null 2>&1 || :
+configctl filter reload > /dev/null 2>&1 || :

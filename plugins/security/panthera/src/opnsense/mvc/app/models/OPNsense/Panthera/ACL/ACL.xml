@@ -1,0 +1,9 @@
+<acl>
+    <page-panthera>
+        <name>Panthera NGFW</name>
+        <patterns>
+            <pattern>ui/panthera/*</pattern>
+            <pattern>api/panthera/*</pattern>
+        </patterns>
+    </page-panthera>
+</acl>

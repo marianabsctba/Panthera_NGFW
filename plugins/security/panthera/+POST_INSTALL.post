@@ -1,0 +1,7 @@
+#!/bin/sh
+
+# Numa atualização, volta a rodar com o código novo.
+/usr/local/sbin/pluginctl -s cron restart > /dev/null 2>&1 || :
+if [ -f /etc/rc.conf.d/pantherad ] && grep -q YES /etc/rc.conf.d/pantherad; then
+	service pantherad restart > /dev/null 2>&1 || :
+fi

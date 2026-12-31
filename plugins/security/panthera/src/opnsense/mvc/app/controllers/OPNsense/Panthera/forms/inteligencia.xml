@@ -1,0 +1,14 @@
+<form>
+    <field>
+        <id>panthera.inteligencia.ligado</id>
+        <label>Usar listas de ameaças</label>
+        <type>checkbox</type>
+        <help>Compara destinos, domínios, arquivos e programas com as listas abaixo. São atualizadas a cada 4 horas.</help>
+    </field>
+    <field>
+        <id>panthera.inteligencia.bloquear</id>
+        <label>Bloquear os endereços IP das listas</label>
+        <type>checkbox</type>
+        <help>Sem marcar, o contato só gera incidente.</help>
+    </field>
+</form>

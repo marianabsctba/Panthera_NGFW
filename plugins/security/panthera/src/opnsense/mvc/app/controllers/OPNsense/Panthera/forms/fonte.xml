@@ -1,0 +1,28 @@
+<form>
+    <field>
+        <id>fonte.ligada</id>
+        <label>Ligada</label>
+        <type>checkbox</type>
+        <grid_view>
+            <width>6em</width>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>fonte.nome</id>
+        <label>Nome</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>fonte.tipo</id>
+        <label>O que a lista traz</label>
+        <type>dropdown</type>
+    </field>
+    <field>
+        <id>fonte.url</id>
+        <label>Endereço</label>
+        <type>text</type>
+        <help>Texto com um item por linha, arquivo hosts ou CSV, sempre por HTTPS.</help>
+    </field>
+</form>

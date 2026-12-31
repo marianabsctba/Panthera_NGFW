@@ -1,0 +1,1482 @@
+{
+ "aplicativos": [
+  {
+   "id": "facebook",
+   "nome": "Facebook",
+   "categoria": "Redes sociais",
+   "dominios": [
+    "facebook.com",
+    "fbcdn.net",
+    "fb.com"
+   ]
+  },
+  {
+   "id": "instagram",
+   "nome": "Instagram",
+   "categoria": "Redes sociais",
+   "dominios": [
+    "instagram.com",
+    "cdninstagram.com"
+   ]
+  },
+  {
+   "id": "tiktok",
+   "nome": "TikTok",
+   "categoria": "Redes sociais",
+   "dominios": [
+    "tiktok.com",
+    "tiktokv.com",
+    "tiktokcdn.com",
+    "byteoversea.com",
+    "ibytedtok.com"
+   ]
+  },
+  {
+   "id": "x-twitter",
+   "nome": "X (Twitter)",
+   "categoria": "Redes sociais",
+   "dominios": [
+    "twitter.com",
+    "x.com",
+    "twimg.com",
+    "t.co"
+   ]
+  },
+  {
+   "id": "linkedin",
+   "nome": "LinkedIn",
+   "categoria": "Redes sociais",
+   "dominios": [
+    "linkedin.com",
+    "licdn.com"
+   ]
+  },
+  {
+   "id": "pinterest",
+   "nome": "Pinterest",
+   "categoria": "Redes sociais",
+   "dominios": [
+    "pinterest.com",
+    "pinimg.com"
+   ]
+  },
+  {
+   "id": "reddit",
+   "nome": "Reddit",
+   "categoria": "Redes sociais",
+   "dominios": [
+    "reddit.com",
+    "redd.it",
+    "redditmedia.com",
+    "redditstatic.com"
+   ]
+  },
+  {
+   "id": "snapchat",
+   "nome": "Snapchat",
+   "categoria": "Redes sociais",
+   "dominios": [
+    "snapchat.com",
+    "sc-cdn.net"
+   ]
+  },
+  {
+   "id": "threads",
+   "nome": "Threads",
+   "categoria": "Redes sociais",
+   "dominios": [
+    "threads.net",
+    "threads.com"
+   ]
+  },
+  {
+   "id": "kwai",
+   "nome": "Kwai",
+   "categoria": "Redes sociais",
+   "dominios": [
+    "kwai.com",
+    "kwai-pro.com",
+    "kwaicdn.com"
+   ]
+  },
+  {
+   "id": "tumblr",
+   "nome": "Tumblr",
+   "categoria": "Redes sociais",
+   "dominios": [
+    "tumblr.com"
+   ]
+  },
+  {
+   "id": "bluesky",
+   "nome": "Bluesky",
+   "categoria": "Redes sociais",
+   "dominios": [
+    "bsky.app",
+    "bsky.social"
+   ]
+  },
+  {
+   "id": "mastodon",
+   "nome": "Mastodon",
+   "categoria": "Redes sociais",
+   "dominios": [
+    "mastodon.social"
+   ]
+  },
+  {
+   "id": "whatsapp",
+   "nome": "WhatsApp",
+   "categoria": "Mensagens",
+   "dominios": [
+    "whatsapp.com",
+    "whatsapp.net",
+    "wa.me"
+   ]
+  },
+  {
+   "id": "telegram",
+   "nome": "Telegram",
+   "categoria": "Mensagens",
+   "dominios": [
+    "telegram.org",
+    "t.me",
+    "telegram.me",
+    "web.telegram.org"
+   ]
+  },
+  {
+   "id": "signal",
+   "nome": "Signal",
+   "categoria": "Mensagens",
+   "dominios": [
+    "signal.org",
+    "whispersystems.org"
+   ]
+  },
+  {
+   "id": "discord",
+   "nome": "Discord",
+   "categoria": "Mensagens",
+   "dominios": [
+    "discord.com",
+    "discord.gg",
+    "discordapp.com",
+    "discordapp.net"
+   ]
+  },
+  {
+   "id": "messenger",
+   "nome": "Messenger",
+   "categoria": "Mensagens",
+   "dominios": [
+    "messenger.com",
+    "m.me"
+   ]
+  },
+  {
+   "id": "wechat",
+   "nome": "WeChat",
+   "categoria": "Mensagens",
+   "dominios": [
+    "wechat.com",
+    "weixin.qq.com"
+   ]
+  },
+  {
+   "id": "viber",
+   "nome": "Viber",
+   "categoria": "Mensagens",
+   "dominios": [
+    "viber.com"
+   ]
+  },
+  {
+   "id": "slack",
+   "nome": "Slack",
+   "categoria": "Mensagens",
+   "dominios": [
+    "slack.com",
+    "slack-edge.com",
+    "slack-msgs.com"
+   ]
+  },
+  {
+   "id": "line",
+   "nome": "LINE",
+   "categoria": "Mensagens",
+   "dominios": [
+    "line.me",
+    "line-scdn.net"
+   ]
+  },
+  {
+   "id": "youtube",
+   "nome": "YouTube",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "youtube.com",
+    "youtu.be",
+    "ytimg.com",
+    "googlevideo.com",
+    "youtube-nocookie.com"
+   ]
+  },
+  {
+   "id": "netflix",
+   "nome": "Netflix",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "netflix.com",
+    "nflxvideo.net",
+    "nflximg.net",
+    "nflxext.com"
+   ]
+  },
+  {
+   "id": "prime-video",
+   "nome": "Prime Video",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "primevideo.com",
+    "aiv-cdn.net",
+    "amazonvideo.com"
+   ]
+  },
+  {
+   "id": "disney",
+   "nome": "Disney+",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "disneyplus.com",
+    "disney-plus.net",
+    "dssott.com",
+    "bamgrid.com"
+   ]
+  },
+  {
+   "id": "max",
+   "nome": "Max",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "max.com",
+    "hbomax.com",
+    "hbomaxcdn.com"
+   ]
+  },
+  {
+   "id": "globoplay",
+   "nome": "Globoplay",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "globoplay.globo.com",
+    "globoplay.com"
+   ]
+  },
+  {
+   "id": "twitch",
+   "nome": "Twitch",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "twitch.tv",
+    "ttvnw.net",
+    "jtvnw.net"
+   ]
+  },
+  {
+   "id": "vimeo",
+   "nome": "Vimeo",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "vimeo.com",
+    "vimeocdn.com"
+   ]
+  },
+  {
+   "id": "dailymotion",
+   "nome": "Dailymotion",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "dailymotion.com",
+    "dmcdn.net"
+   ]
+  },
+  {
+   "id": "pluto-tv",
+   "nome": "Pluto TV",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "pluto.tv"
+   ]
+  },
+  {
+   "id": "crunchyroll",
+   "nome": "Crunchyroll",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "crunchyroll.com"
+   ]
+  },
+  {
+   "id": "paramount",
+   "nome": "Paramount+",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "paramountplus.com"
+   ]
+  },
+  {
+   "id": "apple-tv",
+   "nome": "Apple TV+",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "tv.apple.com"
+   ]
+  },
+  {
+   "id": "mercado-play",
+   "nome": "Mercado Play",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "play.mercadolivre.com.br"
+   ]
+  },
+  {
+   "id": "kick",
+   "nome": "Kick",
+   "categoria": "Vídeo e TV",
+   "dominios": [
+    "kick.com"
+   ]
+  },
+  {
+   "id": "spotify",
+   "nome": "Spotify",
+   "categoria": "Música e áudio",
+   "dominios": [
+    "spotify.com",
+    "scdn.co",
+    "spotifycdn.com"
+   ]
+  },
+  {
+   "id": "deezer",
+   "nome": "Deezer",
+   "categoria": "Música e áudio",
+   "dominios": [
+    "deezer.com",
+    "dzcdn.net"
+   ]
+  },
+  {
+   "id": "soundcloud",
+   "nome": "SoundCloud",
+   "categoria": "Música e áudio",
+   "dominios": [
+    "soundcloud.com",
+    "sndcdn.com"
+   ]
+  },
+  {
+   "id": "apple-music",
+   "nome": "Apple Music",
+   "categoria": "Música e áudio",
+   "dominios": [
+    "music.apple.com"
+   ]
+  },
+  {
+   "id": "tidal",
+   "nome": "Tidal",
+   "categoria": "Música e áudio",
+   "dominios": [
+    "tidal.com"
+   ]
+  },
+  {
+   "id": "steam",
+   "nome": "Steam",
+   "categoria": "Jogos",
+   "dominios": [
+    "steampowered.com",
+    "steamcommunity.com",
+    "steamstatic.com",
+    "steamcontent.com"
+   ]
+  },
+  {
+   "id": "epic-games",
+   "nome": "Epic Games",
+   "categoria": "Jogos",
+   "dominios": [
+    "epicgames.com",
+    "epicgames.dev",
+    "fortnite.com"
+   ]
+  },
+  {
+   "id": "roblox",
+   "nome": "Roblox",
+   "categoria": "Jogos",
+   "dominios": [
+    "roblox.com",
+    "rbxcdn.com"
+   ]
+  },
+  {
+   "id": "riot-games",
+   "nome": "Riot Games",
+   "categoria": "Jogos",
+   "dominios": [
+    "riotgames.com",
+    "leagueoflegends.com",
+    "playvalorant.com",
+    "pvp.net"
+   ]
+  },
+  {
+   "id": "playstation",
+   "nome": "PlayStation",
+   "categoria": "Jogos",
+   "dominios": [
+    "playstation.com",
+    "playstation.net"
+   ]
+  },
+  {
+   "id": "xbox",
+   "nome": "Xbox",
+   "categoria": "Jogos",
+   "dominios": [
+    "xbox.com",
+    "xboxlive.com"
+   ]
+  },
+  {
+   "id": "nintendo",
+   "nome": "Nintendo",
+   "categoria": "Jogos",
+   "dominios": [
+    "nintendo.net",
+    "nintendo.com"
+   ]
+  },
+  {
+   "id": "battle-net",
+   "nome": "Battle.net",
+   "categoria": "Jogos",
+   "dominios": [
+    "battle.net",
+    "blizzard.com"
+   ]
+  },
+  {
+   "id": "ea",
+   "nome": "EA",
+   "categoria": "Jogos",
+   "dominios": [
+    "ea.com",
+    "origin.com"
+   ]
+  },
+  {
+   "id": "minecraft",
+   "nome": "Minecraft",
+   "categoria": "Jogos",
+   "dominios": [
+    "minecraft.net",
+    "mojang.com"
+   ]
+  },
+  {
+   "id": "free-fire",
+   "nome": "Free Fire",
+   "categoria": "Jogos",
+   "dominios": [
+    "garena.com",
+    "freefiremobile.com"
+   ]
+  },
+  {
+   "id": "supercell",
+   "nome": "Supercell",
+   "categoria": "Jogos",
+   "dominios": [
+    "supercell.com",
+    "clashroyaleapp.com"
+   ]
+  },
+  {
+   "id": "chatgpt",
+   "nome": "ChatGPT",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "chatgpt.com",
+    "openai.com",
+    "oaistatic.com",
+    "oaiusercontent.com"
+   ]
+  },
+  {
+   "id": "gemini",
+   "nome": "Gemini",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "gemini.google.com",
+    "generativelanguage.googleapis.com"
+   ]
+  },
+  {
+   "id": "copilot",
+   "nome": "Copilot",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "copilot.microsoft.com",
+    "githubcopilot.com"
+   ]
+  },
+  {
+   "id": "deepseek",
+   "nome": "DeepSeek",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "deepseek.com"
+   ]
+  },
+  {
+   "id": "perplexity",
+   "nome": "Perplexity",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "perplexity.ai"
+   ]
+  },
+  {
+   "id": "grok",
+   "nome": "Grok",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "grok.com",
+    "x.ai"
+   ]
+  },
+  {
+   "id": "meta-ai",
+   "nome": "Meta AI",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "meta.ai"
+   ]
+  },
+  {
+   "id": "mistral",
+   "nome": "Mistral",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "mistral.ai"
+   ]
+  },
+  {
+   "id": "hugging-face",
+   "nome": "Hugging Face",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "huggingface.co",
+    "hf.co"
+   ]
+  },
+  {
+   "id": "character-ai",
+   "nome": "Character.AI",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "character.ai"
+   ]
+  },
+  {
+   "id": "midjourney",
+   "nome": "Midjourney",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "midjourney.com"
+   ]
+  },
+  {
+   "id": "poe",
+   "nome": "Poe",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "poe.com"
+   ]
+  },
+  {
+   "id": "qwen",
+   "nome": "Qwen",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "qwen.ai",
+    "chat.qwen.ai"
+   ]
+  },
+  {
+   "id": "kimi",
+   "nome": "Kimi",
+   "categoria": "Inteligência artificial",
+   "dominios": [
+    "kimi.com",
+    "moonshot.cn",
+    "moonshot.ai"
+   ]
+  },
+  {
+   "id": "google-drive",
+   "nome": "Google Drive",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "drive.google.com",
+    "docs.google.com",
+    "drive.usercontent.google.com"
+   ]
+  },
+  {
+   "id": "dropbox",
+   "nome": "Dropbox",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "dropbox.com",
+    "dropboxusercontent.com",
+    "dropboxstatic.com"
+   ]
+  },
+  {
+   "id": "onedrive",
+   "nome": "OneDrive",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "onedrive.live.com",
+    "onedrive.com",
+    "1drv.ms"
+   ]
+  },
+  {
+   "id": "box",
+   "nome": "Box",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "box.com",
+    "boxcdn.net"
+   ]
+  },
+  {
+   "id": "mega",
+   "nome": "Mega",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "mega.nz",
+    "mega.io",
+    "mega.co.nz"
+   ]
+  },
+  {
+   "id": "wetransfer",
+   "nome": "WeTransfer",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "wetransfer.com",
+    "we.tl"
+   ]
+  },
+  {
+   "id": "mediafire",
+   "nome": "MediaFire",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "mediafire.com"
+   ]
+  },
+  {
+   "id": "icloud",
+   "nome": "iCloud",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "icloud.com",
+    "icloud-content.com"
+   ]
+  },
+  {
+   "id": "terabox",
+   "nome": "Terabox",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "terabox.com",
+    "1024terabox.com"
+   ]
+  },
+  {
+   "id": "pastebin",
+   "nome": "Pastebin",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "pastebin.com"
+   ]
+  },
+  {
+   "id": "gofile",
+   "nome": "Gofile",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "gofile.io"
+   ]
+  },
+  {
+   "id": "transfer-sh",
+   "nome": "Transfer.sh",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "transfer.sh"
+   ]
+  },
+  {
+   "id": "catbox",
+   "nome": "Catbox",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "catbox.moe"
+   ]
+  },
+  {
+   "id": "proton-drive",
+   "nome": "Proton Drive",
+   "categoria": "Arquivos na nuvem",
+   "dominios": [
+    "drive.proton.me"
+   ]
+  },
+  {
+   "id": "teamviewer",
+   "nome": "TeamViewer",
+   "categoria": "Acesso remoto",
+   "dominios": [
+    "teamviewer.com"
+   ]
+  },
+  {
+   "id": "anydesk",
+   "nome": "AnyDesk",
+   "categoria": "Acesso remoto",
+   "dominios": [
+    "anydesk.com",
+    "net.anydesk.com"
+   ]
+  },
+  {
+   "id": "rustdesk",
+   "nome": "RustDesk",
+   "categoria": "Acesso remoto",
+   "dominios": [
+    "rustdesk.com"
+   ]
+  },
+  {
+   "id": "chrome-remote-desktop",
+   "nome": "Chrome Remote Desktop",
+   "categoria": "Acesso remoto",
+   "dominios": [
+    "remotedesktop.google.com",
+    "remotedesktop-pa.googleapis.com"
+   ]
+  },
+  {
+   "id": "logmein-e-goto",
+   "nome": "LogMeIn e GoTo",
+   "categoria": "Acesso remoto",
+   "dominios": [
+    "logmein.com",
+    "logmeinrescue.com",
+    "goto.com",
+    "gotomypc.com"
+   ]
+  },
+  {
+   "id": "splashtop",
+   "nome": "Splashtop",
+   "categoria": "Acesso remoto",
+   "dominios": [
+    "splashtop.com"
+   ]
+  },
+  {
+   "id": "screenconnect",
+   "nome": "ScreenConnect",
+   "categoria": "Acesso remoto",
+   "dominios": [
+    "screenconnect.com"
+   ]
+  },
+  {
+   "id": "atera",
+   "nome": "Atera",
+   "categoria": "Acesso remoto",
+   "dominios": [
+    "atera.com"
+   ]
+  },
+  {
+   "id": "supremo",
+   "nome": "Supremo",
+   "categoria": "Acesso remoto",
+   "dominios": [
+    "supremocontrol.com",
+    "nanosystems.it"
+   ]
+  },
+  {
+   "id": "parsec",
+   "nome": "Parsec",
+   "categoria": "Acesso remoto",
+   "dominios": [
+    "parsec.app"
+   ]
+  },
+  {
+   "id": "ngrok",
+   "nome": "ngrok",
+   "categoria": "Acesso remoto",
+   "dominios": [
+    "ngrok.com",
+    "ngrok.io",
+    "ngrok-free.app"
+   ]
+  },
+  {
+   "id": "tuneis-da-cloudflare",
+   "nome": "Túneis da Cloudflare",
+   "categoria": "Acesso remoto",
+   "dominios": [
+    "trycloudflare.com",
+    "argotunnel.com"
+   ]
+  },
+  {
+   "id": "nordvpn",
+   "nome": "NordVPN",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "nordvpn.com",
+    "nordcdn.com"
+   ]
+  },
+  {
+   "id": "expressvpn",
+   "nome": "ExpressVPN",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "expressvpn.com"
+   ]
+  },
+  {
+   "id": "surfshark",
+   "nome": "Surfshark",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "surfshark.com"
+   ]
+  },
+  {
+   "id": "proton-vpn",
+   "nome": "Proton VPN",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "protonvpn.com",
+    "protonvpn.ch"
+   ]
+  },
+  {
+   "id": "cyberghost",
+   "nome": "CyberGhost",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "cyberghostvpn.com"
+   ]
+  },
+  {
+   "id": "private-internet-access",
+   "nome": "Private Internet Access",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "privateinternetaccess.com"
+   ]
+  },
+  {
+   "id": "windscribe",
+   "nome": "Windscribe",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "windscribe.com"
+   ]
+  },
+  {
+   "id": "tunnelbear",
+   "nome": "TunnelBear",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "tunnelbear.com"
+   ]
+  },
+  {
+   "id": "hola",
+   "nome": "Hola",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "hola.org"
+   ]
+  },
+  {
+   "id": "mullvad",
+   "nome": "Mullvad",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "mullvad.net"
+   ]
+  },
+  {
+   "id": "tor",
+   "nome": "Tor",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "torproject.org"
+   ]
+  },
+  {
+   "id": "psiphon",
+   "nome": "Psiphon",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "psiphon.ca",
+    "psiphon3.com"
+   ]
+  },
+  {
+   "id": "ultrasurf",
+   "nome": "Ultrasurf",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "ultrasurf.us"
+   ]
+  },
+  {
+   "id": "cloudflare-warp",
+   "nome": "Cloudflare WARP",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "cloudflareclient.com"
+   ]
+  },
+  {
+   "id": "opera-vpn",
+   "nome": "Opera VPN",
+   "categoria": "VPN e anonimato",
+   "dominios": [
+    "sec-tunnel.com"
+   ]
+  },
+  {
+   "id": "dns-sobre-https-publico",
+   "nome": "DNS sobre HTTPS público",
+   "categoria": "DNS cifrado",
+   "dominios": [
+    "dns.google",
+    "cloudflare-dns.com",
+    "one.one.one.one",
+    "dns.quad9.net",
+    "doh.opendns.com",
+    "dns.adguard-dns.com",
+    "dns.nextdns.io",
+    "doh.cleanbrowsing.org",
+    "doh.mullvad.net"
+   ]
+  },
+  {
+   "id": "sites-de-torrent",
+   "nome": "Sites de torrent",
+   "categoria": "Torrent",
+   "dominios": [
+    "thepiratebay.org",
+    "1337x.to",
+    "rarbg.to",
+    "yts.mx",
+    "torrentgalaxy.to",
+    "nyaa.si",
+    "limetorrents.lol"
+   ]
+  },
+  {
+   "id": "clientes-de-torrent",
+   "nome": "Clientes de torrent",
+   "categoria": "Torrent",
+   "dominios": [
+    "utorrent.com",
+    "bittorrent.com",
+    "qbittorrent.org",
+    "transmissionbt.com"
+   ]
+  },
+  {
+   "id": "rastreadores",
+   "nome": "Rastreadores",
+   "categoria": "Torrent",
+   "dominios": [
+    "opentrackr.org",
+    "openbittorrent.com",
+    "stealth.si"
+   ]
+  },
+  {
+   "id": "bet365",
+   "nome": "Bet365",
+   "categoria": "Apostas",
+   "dominios": [
+    "bet365.com",
+    "bet365.bet.br"
+   ]
+  },
+  {
+   "id": "betano",
+   "nome": "Betano",
+   "categoria": "Apostas",
+   "dominios": [
+    "betano.com",
+    "betano.com.br",
+    "betano.bet.br"
+   ]
+  },
+  {
+   "id": "blaze",
+   "nome": "Blaze",
+   "categoria": "Apostas",
+   "dominios": [
+    "blaze.com",
+    "blaze.bet.br"
+   ]
+  },
+  {
+   "id": "sportingbet",
+   "nome": "Sportingbet",
+   "categoria": "Apostas",
+   "dominios": [
+    "sportingbet.com",
+    "sportingbet.bet.br"
+   ]
+  },
+  {
+   "id": "betfair",
+   "nome": "Betfair",
+   "categoria": "Apostas",
+   "dominios": [
+    "betfair.com",
+    "betfair.bet.br"
+   ]
+  },
+  {
+   "id": "kto",
+   "nome": "KTO",
+   "categoria": "Apostas",
+   "dominios": [
+    "kto.com",
+    "kto.bet.br"
+   ]
+  },
+  {
+   "id": "superbet",
+   "nome": "Superbet",
+   "categoria": "Apostas",
+   "dominios": [
+    "superbet.com",
+    "superbet.bet.br"
+   ]
+  },
+  {
+   "id": "pixbet",
+   "nome": "Pixbet",
+   "categoria": "Apostas",
+   "dominios": [
+    "pixbet.com",
+    "pix.bet.br"
+   ]
+  },
+  {
+   "id": "todas-as-bets-bet-br",
+   "nome": "Todas as bets .bet.br",
+   "categoria": "Apostas",
+   "dominios": [
+    "bet.br"
+   ]
+  },
+  {
+   "id": "stake",
+   "nome": "Stake",
+   "categoria": "Apostas",
+   "dominios": [
+    "stake.com",
+    "stake.bet.br"
+   ]
+  },
+  {
+   "id": "novibet",
+   "nome": "Novibet",
+   "categoria": "Apostas",
+   "dominios": [
+    "novibet.com",
+    "novibet.bet.br"
+   ]
+  },
+  {
+   "id": "mercado-livre",
+   "nome": "Mercado Livre",
+   "categoria": "Compras",
+   "dominios": [
+    "mercadolivre.com.br",
+    "mercadolibre.com",
+    "mlstatic.com"
+   ]
+  },
+  {
+   "id": "shopee",
+   "nome": "Shopee",
+   "categoria": "Compras",
+   "dominios": [
+    "shopee.com.br",
+    "shopee.com"
+   ]
+  },
+  {
+   "id": "amazon-loja",
+   "nome": "Amazon (loja)",
+   "categoria": "Compras",
+   "dominios": [
+    "amazon.com.br"
+   ]
+  },
+  {
+   "id": "aliexpress",
+   "nome": "AliExpress",
+   "categoria": "Compras",
+   "dominios": [
+    "aliexpress.com",
+    "aliexpress.us"
+   ]
+  },
+  {
+   "id": "shein",
+   "nome": "Shein",
+   "categoria": "Compras",
+   "dominios": [
+    "shein.com",
+    "ltwebstatic.com"
+   ]
+  },
+  {
+   "id": "temu",
+   "nome": "Temu",
+   "categoria": "Compras",
+   "dominios": [
+    "temu.com"
+   ]
+  },
+  {
+   "id": "magalu",
+   "nome": "Magalu",
+   "categoria": "Compras",
+   "dominios": [
+    "magazineluiza.com.br",
+    "magalu.com"
+   ]
+  },
+  {
+   "id": "olx",
+   "nome": "OLX",
+   "categoria": "Compras",
+   "dominios": [
+    "olx.com.br"
+   ]
+  },
+  {
+   "id": "ebay",
+   "nome": "eBay",
+   "categoria": "Compras",
+   "dominios": [
+    "ebay.com",
+    "ebaystatic.com"
+   ]
+  },
+  {
+   "id": "zoom",
+   "nome": "Zoom",
+   "categoria": "Reuniões",
+   "dominios": [
+    "zoom.us",
+    "zoom.com",
+    "zoomgov.com"
+   ]
+  },
+  {
+   "id": "microsoft-teams",
+   "nome": "Microsoft Teams",
+   "categoria": "Reuniões",
+   "dominios": [
+    "teams.microsoft.com",
+    "teams.live.com",
+    "teams.cloud.microsoft"
+   ]
+  },
+  {
+   "id": "google-meet",
+   "nome": "Google Meet",
+   "categoria": "Reuniões",
+   "dominios": [
+    "meet.google.com"
+   ]
+  },
+  {
+   "id": "webex",
+   "nome": "Webex",
+   "categoria": "Reuniões",
+   "dominios": [
+    "webex.com",
+    "wbx2.com"
+   ]
+  },
+  {
+   "id": "jitsi-meet",
+   "nome": "Jitsi Meet",
+   "categoria": "Reuniões",
+   "dominios": [
+    "meet.jit.si"
+   ]
+  },
+  {
+   "id": "gmail",
+   "nome": "Gmail",
+   "categoria": "E-mail pessoal",
+   "dominios": [
+    "mail.google.com",
+    "gmail.com"
+   ]
+  },
+  {
+   "id": "outlook-com",
+   "nome": "Outlook.com",
+   "categoria": "E-mail pessoal",
+   "dominios": [
+    "outlook.live.com",
+    "hotmail.com"
+   ]
+  },
+  {
+   "id": "yahoo-mail",
+   "nome": "Yahoo Mail",
+   "categoria": "E-mail pessoal",
+   "dominios": [
+    "mail.yahoo.com"
+   ]
+  },
+  {
+   "id": "proton-mail",
+   "nome": "Proton Mail",
+   "categoria": "E-mail pessoal",
+   "dominios": [
+    "mail.proton.me",
+    "protonmail.com"
+   ]
+  },
+  {
+   "id": "uol-e-bol-mail",
+   "nome": "UOL e BOL Mail",
+   "categoria": "E-mail pessoal",
+   "dominios": [
+    "email.uol.com.br",
+    "email.bol.uol.com.br"
+   ]
+  },
+  {
+   "id": "tuta",
+   "nome": "Tuta",
+   "categoria": "E-mail pessoal",
+   "dominios": [
+    "tuta.com",
+    "tutanota.com"
+   ]
+  },
+  {
+   "id": "tinder",
+   "nome": "Tinder",
+   "categoria": "Encontros",
+   "dominios": [
+    "tinder.com",
+    "gotinder.com"
+   ]
+  },
+  {
+   "id": "badoo",
+   "nome": "Badoo",
+   "categoria": "Encontros",
+   "dominios": [
+    "badoo.com",
+    "bumbcdn.com"
+   ]
+  },
+  {
+   "id": "bumble",
+   "nome": "Bumble",
+   "categoria": "Encontros",
+   "dominios": [
+    "bumble.com"
+   ]
+  },
+  {
+   "id": "happn",
+   "nome": "Happn",
+   "categoria": "Encontros",
+   "dominios": [
+    "happn.com"
+   ]
+  },
+  {
+   "id": "grindr",
+   "nome": "Grindr",
+   "categoria": "Encontros",
+   "dominios": [
+    "grindr.com",
+    "grindr.mobi"
+   ]
+  },
+  {
+   "id": "hinge",
+   "nome": "Hinge",
+   "categoria": "Encontros",
+   "dominios": [
+    "hinge.co"
+   ]
+  },
+  {
+   "id": "pornhub",
+   "nome": "Pornhub",
+   "categoria": "Conteúdo adulto",
+   "dominios": [
+    "pornhub.com",
+    "phncdn.com"
+   ]
+  },
+  {
+   "id": "xvideos",
+   "nome": "XVideos",
+   "categoria": "Conteúdo adulto",
+   "dominios": [
+    "xvideos.com",
+    "xvideos-cdn.com"
+   ]
+  },
+  {
+   "id": "xnxx",
+   "nome": "XNXX",
+   "categoria": "Conteúdo adulto",
+   "dominios": [
+    "xnxx.com",
+    "xnxx-cdn.com"
+   ]
+  },
+  {
+   "id": "xhamster",
+   "nome": "xHamster",
+   "categoria": "Conteúdo adulto",
+   "dominios": [
+    "xhamster.com",
+    "xhcdn.com"
+   ]
+  },
+  {
+   "id": "redtube",
+   "nome": "RedTube",
+   "categoria": "Conteúdo adulto",
+   "dominios": [
+    "redtube.com"
+   ]
+  },
+  {
+   "id": "onlyfans",
+   "nome": "OnlyFans",
+   "categoria": "Conteúdo adulto",
+   "dominios": [
+    "onlyfans.com"
+   ]
+  },
+  {
+   "id": "privacy",
+   "nome": "Privacy",
+   "categoria": "Conteúdo adulto",
+   "dominios": [
+    "privacy.com.br"
+   ]
+  },
+  {
+   "id": "cameras-ao-vivo",
+   "nome": "Câmeras ao vivo",
+   "categoria": "Conteúdo adulto",
+   "dominios": [
+    "chaturbate.com",
+    "stripchat.com",
+    "cam4.com"
+   ]
+  },
+  {
+   "id": "binance",
+   "nome": "Binance",
+   "categoria": "Criptomoedas",
+   "dominios": [
+    "binance.com",
+    "bnbstatic.com"
+   ]
+  },
+  {
+   "id": "coinbase",
+   "nome": "Coinbase",
+   "categoria": "Criptomoedas",
+   "dominios": [
+    "coinbase.com"
+   ]
+  },
+  {
+   "id": "mercado-bitcoin",
+   "nome": "Mercado Bitcoin",
+   "categoria": "Criptomoedas",
+   "dominios": [
+    "mercadobitcoin.com.br",
+    "mercadobitcoin.net"
+   ]
+  },
+  {
+   "id": "kraken",
+   "nome": "Kraken",
+   "categoria": "Criptomoedas",
+   "dominios": [
+    "kraken.com"
+   ]
+  },
+  {
+   "id": "mineracao",
+   "nome": "Mineração",
+   "categoria": "Criptomoedas",
+   "dominios": [
+    "nanopool.org",
+    "ethermine.org",
+    "f2pool.com",
+    "supportxmr.com",
+    "minexmr.com",
+    "2miners.com",
+    "nicehash.com",
+    "moneroocean.stream",
+    "hashvault.pro"
+   ]
+  }
+ ]
+}

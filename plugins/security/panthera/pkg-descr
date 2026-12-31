@@ -1,0 +1,6 @@
+Transforma o OPNsense em um NGFW completo, com tela em português.
+
+Detecta ataques dentro da rede (NDR), junta os sinais em incidentes por
+dispositivo, isola quem oferece risco, controla aplicativos, examina
+arquivos, procura dados pessoais saindo sem criptografia, mantém iscas e
+mostra quem seria afetado antes de cada bloqueio.

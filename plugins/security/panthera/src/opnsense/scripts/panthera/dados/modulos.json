@@ -1,0 +1,48 @@
+{"modulos": [
+ {"grupo": "Rede e acesso", "nome": "Firewall com estado, NAT e aliases", "motor": "pf", "origem": "base", "tela": "/ui/firewall/filter"},
+ {"grupo": "Rede e acesso", "nome": "Bloqueio por país (GeoIP)", "motor": "Aliases do OPNsense", "origem": "base", "tela": "/ui/firewall/alias"},
+ {"grupo": "Rede e acesso", "nome": "Alta disponibilidade", "motor": "CARP e pfsync", "origem": "base", "tela": "/ui/core/hasync"},
+ {"grupo": "Rede e acesso", "nome": "Vários links e SD-WAN básico", "motor": "Grupos de gateway", "origem": "base", "tela": "/ui/routing/gateway_groups"},
+ {"grupo": "Rede e acesso", "nome": "Roteamento dinâmico (BGP, OSPF)", "motor": "FRRouting", "origem": "pacote", "pacote": "os-frr", "tela": "/ui/quagga/general"},
+ {"grupo": "Rede e acesso", "nome": "Controle de banda (QoS)", "motor": "dummynet", "origem": "base", "tela": "/ui/trafficshaper"},
+ {"grupo": "Rede e acesso", "nome": "Balanceador de carga", "motor": "HAProxy", "origem": "pacote", "pacote": "os-haproxy", "tela": "/ui/haproxy"},
+ {"grupo": "Rede e acesso", "nome": "Portal de visitantes", "motor": "Captive portal", "origem": "base", "tela": "/ui/captiveportal"},
+ {"grupo": "Rede e acesso", "nome": "Controle de acesso à rede (802.1X)", "motor": "FreeRADIUS", "origem": "pacote", "pacote": "os-freeradius", "tela": "/ui/freeradius/general"},
+
+ {"grupo": "VPN e acesso remoto", "nome": "WireGuard", "motor": "WireGuard", "origem": "base", "tela": "/ui/wireguard/general"},
+ {"grupo": "VPN e acesso remoto", "nome": "OpenVPN", "motor": "OpenVPN", "origem": "base", "tela": "/ui/openvpn/instances"},
+ {"grupo": "VPN e acesso remoto", "nome": "IPsec", "motor": "strongSwan", "origem": "base", "tela": "/ui/ipsec/connections"},
+ {"grupo": "VPN e acesso remoto", "nome": "Rede privada ponto a ponto", "motor": "Tailscale", "origem": "pacote", "pacote": "os-tailscale", "tela": "/ui/tailscale/settings"},
+ {"grupo": "VPN e acesso remoto", "nome": "Acesso por risco do dispositivo", "motor": "Panthera", "origem": "panthera", "tela": "/ui/panthera/dispositivos"},
+
+ {"grupo": "Prevenção de ameaças", "nome": "IPS", "motor": "Suricata", "origem": "base", "tela": "/ui/ids"},
+ {"grupo": "Prevenção de ameaças", "nome": "Assinaturas ET Open completas", "motor": "Emerging Threats", "origem": "pacote", "pacote": "os-intrusion-detection-content-et-open", "tela": "/ui/ids#rulesets"},
+ {"grupo": "Prevenção de ameaças", "nome": "Antimalware de rede", "motor": "Panthera", "origem": "panthera", "tela": "/ui/panthera/arquivos"},
+ {"grupo": "Prevenção de ameaças", "nome": "Antivírus", "motor": "ClamAV", "origem": "pacote", "pacote": "os-clamav", "tela": "/ui/clamav/general"},
+ {"grupo": "Prevenção de ameaças", "nome": "Envio para sandbox", "motor": "CAPE (servidor seu)", "origem": "panthera", "tela": "/ui/panthera/ajustes#malware"},
+ {"grupo": "Prevenção de ameaças", "nome": "Listas de ameaças", "motor": "Panthera", "origem": "panthera", "tela": "/ui/panthera/ajustes#inteligencia"},
+ {"grupo": "Prevenção de ameaças", "nome": "Reputação colaborativa de IP", "motor": "CrowdSec", "origem": "pacote", "pacote": "os-crowdsec", "tela": "/ui/crowdsec/general"},
+ {"grupo": "Prevenção de ameaças", "nome": "Proteção contra inundação de conexões", "motor": "SYN cookies do pf", "origem": "base", "tela": "/ui/firewall/settings"},
+
+ {"grupo": "Aplicativos e conteúdo", "nome": "Controle de aplicativos", "motor": "Panthera e Suricata", "origem": "panthera", "tela": "/ui/panthera/aplicativos"},
+ {"grupo": "Aplicativos e conteúdo", "nome": "Filtro de sites por DNS", "motor": "Unbound", "origem": "base", "tela": "/ui/unbound/dnsbl"},
+ {"grupo": "Aplicativos e conteúdo", "nome": "Proxy e inspeção de HTTPS", "motor": "Squid", "origem": "pacote", "pacote": "os-squid", "tela": "/ui/proxy"},
+ {"grupo": "Aplicativos e conteúdo", "nome": "Antivírus no proxy", "motor": "C-ICAP e ClamAV", "origem": "pacote", "pacote": "os-c-icap", "tela": "/ui/cicap/general"},
+ {"grupo": "Aplicativos e conteúdo", "nome": "Proteção de dados (CPF, CNPJ, cartão)", "motor": "Panthera", "origem": "panthera", "tela": "/ui/panthera/ajustes#dlp"},
+
+ {"grupo": "Servidores e e-mail", "nome": "WAF", "motor": "nginx com NAXSI", "origem": "pacote", "pacote": "os-nginx", "tela": "/ui/nginx"},
+ {"grupo": "Servidores e e-mail", "nome": "Certificados automáticos", "motor": "ACME", "origem": "pacote", "pacote": "os-acme-client", "tela": "/ui/acmeclient"},
+ {"grupo": "Servidores e e-mail", "nome": "Gateway de e-mail", "motor": "Postfix", "origem": "pacote", "pacote": "os-postfix", "tela": "/ui/postfix/general"},
+ {"grupo": "Servidores e e-mail", "nome": "Antispam e antiphishing", "motor": "Rspamd", "origem": "pacote", "pacote": "os-rspamd", "tela": "/ui/rspamd"},
+
+ {"grupo": "Detecção e resposta", "nome": "NDR com incidentes por dispositivo", "motor": "Panthera", "origem": "panthera", "tela": "/ui/panthera/incidentes"},
+ {"grupo": "Detecção e resposta", "nome": "Quarentena automática", "motor": "Panthera e pf", "origem": "panthera", "tela": "/ui/panthera/acoes"},
+ {"grupo": "Detecção e resposta", "nome": "Miragem (iscas)", "motor": "Panthera", "origem": "panthera", "tela": "/ui/panthera/ajustes#miragem"},
+ {"grupo": "Detecção e resposta", "nome": "Ensaio de bloqueio", "motor": "Panthera", "origem": "panthera", "tela": "/ui/panthera/ensaio"},
+ {"grupo": "Detecção e resposta", "nome": "Análise de tráfego", "motor": "ntopng", "origem": "pacote", "pacote": "os-ntopng", "tela": "/ui/ntopng/general"},
+ {"grupo": "Detecção e resposta", "nome": "Agente do Wazuh (SIEM e XDR)", "motor": "Wazuh", "origem": "pacote", "pacote": "os-wazuh-agent", "tela": "/ui/wazuhagent/"},
+
+ {"grupo": "Gestão", "nome": "Nota de segurança", "motor": "Panthera", "origem": "panthera", "tela": "/ui/panthera/postura"},
+ {"grupo": "Gestão", "nome": "Envio de registros", "motor": "syslog-ng", "origem": "base", "tela": "/ui/syslog"},
+ {"grupo": "Gestão", "nome": "Monitoramento por Zabbix", "motor": "Zabbix", "origem": "pacote", "pacote": "os-zabbix74-agent", "tela": "/ui/zabbixagent"}
+]}

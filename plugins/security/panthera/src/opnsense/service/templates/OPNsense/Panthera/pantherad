@@ -1,0 +1,5 @@
+{% if not helpers.empty('OPNsense.Panthera.geral.ligado') %}
+pantherad_enable="YES"
+{% else %}
+pantherad_enable="NO"
+{% endif %}

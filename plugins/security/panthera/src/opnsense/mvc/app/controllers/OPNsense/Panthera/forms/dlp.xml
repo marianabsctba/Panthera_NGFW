@@ -1,0 +1,28 @@
+<form>
+    <field>
+        <id>panthera.dlp.ligado</id>
+        <label>Procurar dados pessoais</label>
+        <type>checkbox</type>
+        <help>Procura documentos em formulários enviados sem criptografia. O número só conta se o dígito verificador estiver certo.</help>
+    </field>
+    <field>
+        <id>panthera.dlp.tipos</id>
+        <label>O que procurar</label>
+        <type>select_multiple</type>
+        <help>O documento encontrado aparece mascarado e nunca é guardado inteiro.</help>
+    </field>
+    <field>
+        <id>panthera.dlp.termos</id>
+        <label>Termos protegidos</label>
+        <type>select_multiple</type>
+        <help>Palavras que não podem sair da rede, como o nome de um projeto.</help>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+    </field>
+    <field>
+        <id>panthera.dlp.bloquear</id>
+        <label>Bloquear envio com termo protegido</label>
+        <type>checkbox</type>
+        <help>Vale só para os termos. Documentos geram aviso, porque o dígito é conferido depois do envio.</help>
+    </field>
+</form>

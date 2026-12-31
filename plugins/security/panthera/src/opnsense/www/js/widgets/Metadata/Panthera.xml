@@ -1,0 +1,12 @@
+<metadata>
+    <panthera>
+        <filename>Panthera.js</filename>
+        <link>/ui/panthera/</link>
+        <endpoints>
+            <endpoint>/api/panthera/central/resumo</endpoint>
+        </endpoints>
+        <translations>
+            <title>Panthera NGFW</title>
+        </translations>
+    </panthera>
+</metadata>

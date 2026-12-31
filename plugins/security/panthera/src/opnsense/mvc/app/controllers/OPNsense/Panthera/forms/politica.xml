@@ -1,0 +1,44 @@
+<form>
+    <field>
+        <id>politica.ligada</id>
+        <label>Ligada</label>
+        <type>checkbox</type>
+        <grid_view>
+            <width>6em</width>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>politica.nome</id>
+        <label>Nome</label>
+        <type>text</type>
+        <help>Por exemplo: Sem redes sociais no caixa.</help>
+    </field>
+    <field>
+        <id>politica.aplicativos</id>
+        <label>Aplicativos</label>
+        <type>select_multiple</type>
+        <help>Digite para procurar pelo nome ou pela categoria.</help>
+    </field>
+    <field>
+        <id>politica.acao</id>
+        <label>O que fazer</label>
+        <type>dropdown</type>
+        <help>Bloquear precisa do IPS em modo de bloqueio.</help>
+    </field>
+    <field>
+        <id>politica.dominio</id>
+        <label>Domínio virtual</label>
+        <type>dropdown</type>
+        <help>Vale só para as redes deste domínio.</help>
+    </field>
+    <field>
+        <id>politica.origens</id>
+        <label>Vale para</label>
+        <type>select_multiple</type>
+        <help>Endereços ou redes. Vazio vale para o domínio escolhido, ou para todos.</help>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+    </field>
+</form>

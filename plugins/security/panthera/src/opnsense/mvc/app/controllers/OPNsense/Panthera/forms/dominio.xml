@@ -1,0 +1,54 @@
+<form>
+    <field>
+        <id>dominio.ligado</id>
+        <label>Ligado</label>
+        <type>checkbox</type>
+        <grid_view>
+            <width>6em</width>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>dominio.nome</id>
+        <label>Nome</label>
+        <type>text</type>
+        <help>Por exemplo: Visitantes, Câmeras ou o nome do cliente.</help>
+    </field>
+    <field>
+        <id>dominio.interfaces</id>
+        <label>Interfaces</label>
+        <type>select_multiple</type>
+        <help>Redes e VLANs deste domínio. Uma interface só pode estar em um domínio.</help>
+    </field>
+    <field>
+        <id>dominio.compartilhados</id>
+        <label>Pode acessar</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>Endereços de outros domínios liberados para este, como uma impressora ou um servidor de arquivos. Vazio isola por completo.</help>
+    </field>
+    <field>
+        <id>dominio.internet</id>
+        <label>Acesso à internet</label>
+        <type>checkbox</type>
+        <grid_view>
+            <width>13em</width>
+            <type>boolean</type>
+            <formatter>boolean</formatter>
+        </grid_view>
+        <help>Desligado, o domínio só fala com a própria rede e com o que estiver em Pode acessar.</help>
+    </field>
+    <field>
+        <id>dominio.gerencia</id>
+        <label>Acesso ao painel</label>
+        <type>checkbox</type>
+        <grid_view>
+            <width>13em</width>
+            <type>boolean</type>
+            <formatter>boolean</formatter>
+        </grid_view>
+        <help>Deixe ligado no domínio de onde você administra o firewall, ou perderá o acesso ao painel e ao SSH.</help>
+    </field>
+</form>

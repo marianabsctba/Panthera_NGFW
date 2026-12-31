@@ -1,0 +1,64 @@
+<form>
+    <field>
+        <id>panthera.geral.ligado</id>
+        <label>Ligar o Panthera</label>
+        <type>checkbox</type>
+        <help>Liga a detecção, os incidentes e as regras de bloqueio do Panthera.</help>
+    </field>
+    <field>
+        <id>panthera.geral.modo</id>
+        <label>Quando achar uma ameaça</label>
+        <type>dropdown</type>
+        <help>Comece observando. Depois de alguns dias sem alarme falso, passe para conter.</help>
+    </field>
+    <field>
+        <id>panthera.geral.limiar</id>
+        <label>Risco para isolar sozinho</label>
+        <type>text</type>
+        <help>De 50 a 100. Só vale no modo Conter.</help>
+    </field>
+    <field>
+        <id>panthera.geral.quarentena_min</id>
+        <label>Duração da quarentena automática (minutos)</label>
+        <type>text</type>
+        <help>Use 0 para não ter prazo.</help>
+    </field>
+    <field>
+        <id>panthera.geral.excecoes</id>
+        <label>Nunca bloquear</label>
+        <type>select_multiple</type>
+        <help>Servidores essenciais e o computador de quem administra. Estes endereços também não geram incidentes.</help>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+    </field>
+    <field>
+        <id>panthera.geral.redes</id>
+        <label>Redes internas</label>
+        <type>select_multiple</type>
+        <help>Endereços fora destas redes são tratados como internet.</help>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <advanced>true</advanced>
+    </field>
+    <field>
+        <id>panthera.geral.sensibilidade</id>
+        <label>Sensibilidade</label>
+        <type>dropdown</type>
+        <help>Muda a quantidade de tráfego necessária para um aviso.</help>
+        <advanced>true</advanced>
+    </field>
+    <field>
+        <id>panthera.geral.limiar_risco</id>
+        <label>Risco para entrar no alias panthera_risco</label>
+        <type>text</type>
+        <help>Use esse alias nas suas regras para negar acesso a dispositivos com risco alto.</help>
+        <advanced>true</advanced>
+    </field>
+    <field>
+        <id>panthera.geral.retencao</id>
+        <label>Guardar o histórico de tráfego (dias)</label>
+        <type>text</type>
+        <help>Incidentes ficam guardados por quatro vezes esse tempo.</help>
+        <advanced>true</advanced>
+    </field>
+</form>

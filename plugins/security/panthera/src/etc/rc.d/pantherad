@@ -1,0 +1,56 @@
+#!/bin/sh
+#
+# PROVIDE: pantherad
+# REQUIRE: SERVERS
+# KEYWORD: shutdown
+
+. /etc/rc.subr
+
+name="pantherad"
+desc="Motor do Panthera NGFW"
+rcvar="pantherad_enable"
+pidfile="/var/run/${name}.pid"
+command="/usr/local/opnsense/scripts/panthera/pantherad.py"
+start_cmd="pantherad_start"
+extra_commands="reload"
+
+load_rc_config $name
+: ${pantherad_enable:="NO"}
+
+
+pantherad_start()
+{
+	/usr/sbin/daemon -f -r -R 5 -P /var/run/${name}_guarda.pid -t pantherad /usr/local/bin/python3 ${command}
+	n=0
+	while [ ! -s "${pidfile}" ] && [ $n -lt 20 ]; do sleep 0.5; n=$((n + 1)); done
+	[ -s "${pidfile}" ]
+}
+
+stop_cmd="pantherad_stop"
+pantherad_stop()
+{
+	if [ -s /var/run/${name}_guarda.pid ]; then
+		pid=$(cat /var/run/${name}_guarda.pid)
+		kill "$pid" 2>/dev/null && wait_for_pids "$pid"
+	fi
+	rm -f /var/run/${name}_guarda.pid
+}
+
+status_cmd="pantherad_status"
+pantherad_status()
+{
+	if [ -s "${pidfile}" ] && kill -0 "$(cat ${pidfile})" 2>/dev/null; then
+		echo "${name} is running as pid $(cat ${pidfile})."
+	else
+		echo "${name} is not running."
+		return 1
+	fi
+}
+
+reload_cmd="pantherad_reload"
+pantherad_reload()
+{
+	[ -s "${pidfile}" ] && kill -HUP "$(cat ${pidfile})"
+}
+
+run_rc_command "$1"
