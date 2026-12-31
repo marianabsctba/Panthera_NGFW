@@ -340,12 +340,30 @@ $(function () {
     // Arquivos
 
     paginas.arquivos = () => ler('arquivos').done((r) => {
-        raiz.empty();
-        const nomes = { limpo: ['baixo', 'Limpo'], suspeito: ['alto', 'Suspeito'], malicioso: ['critico', 'Malicioso'] };
+        raiz.html(`<section class="content-box pn-painel"><header><h2>Limpar um documento</h2></header>
+            <p>Tira macros, scripts e objetos embutidos de PDF, Word, Excel, PowerPoint e RTF. O documento não sai do firewall.</p>
+            <form class="pn-form"><label>Documento de até 16 MB <input class="form-control" type="file" accept=".pdf,.doc,.docx,.docm,.xls,.xlsx,.xlsm,.ppt,.pptx,.pptm,.rtf" required></label>
+            <button class="btn btn-primary" type="submit">Limpar</button></form><div role="status"></div></section>`);
+        raiz.find('form').on('submit', function (e) {
+            e.preventDefault();
+            const arquivo = $(this).find('input')[0].files[0], lugar = $(this).next();
+            if (arquivo.size > 16 * 1024 * 1024) { lugar.html(vazio('O documento passa de 16 MB.')); return; }
+            lugar.html('<p class="pn-vazio"><i class="fa fa-spinner fa-pulse"></i> Limpando</p>');
+            const leitor = new FileReader();
+            leitor.onload = () => mandar('limpar', { nome: arquivo.name, dados: leitor.result.split(',')[1] || '' }).done((x) => {
+                if (!x.ok) { lugar.html(vazio(x.mensagem)); return; }
+                if (!x.removido.length) { lugar.html(vazio('Nada de ativo encontrado. O documento original pode ser usado.')); return; }
+                const bruto = Uint8Array.from(atob(x.dados), (c) => c.charCodeAt(0));
+                lugar.html(`<p style="margin-top:12px">Saiu do documento: <b>${esc(x.removido.join(', '))}</b>.</p>`).append(
+                    $('<a class="btn btn-primary">').text('Baixar documento limpo').attr({ href: URL.createObjectURL(new Blob([bruto])), download: arquivo.name.replace(/(\.[^.]*)?$/, '-limpo$1') }));
+            }).fail(() => lugar.html(vazio('O firewall não conseguiu receber o documento.')));
+            leitor.readAsDataURL(arquivo);
+        });
+        const nomes = { limpo: ['baixo', 'Limpo'], suspeito: ['alto', 'Suspeito'], malicioso: ['critico', 'Malicioso'], desarmado: ['medio', 'Limpo na entrega'] };
         const caixa = $('<section class="content-box pn-painel">').appendTo(raiz);
         filtravel(caixa, [{ t: 'Resultado', f: (a) => `<span class="pn-risco pn-${(nomes[a.veredito] || nomes.limpo)[0]}">${(nomes[a.veredito] || nomes.limpo)[1]}</span>` }, { t: 'Arquivo', f: (a) => `<b>${esc(a.nome)}</b><br><span class="pn-fraco pn-hash">${esc(a.sha256)}</span>` },
             { t: 'Motivo', f: (a) => esc(a.motivo) }, { t: 'Tamanho', n: 1, f: (a) => bytes(a.tamanho) }, { t: 'Quem baixou', f: (a) => esc(a.cliente) }, { t: 'De onde', f: (a) => esc(a.servidor) }, { t: 'Quando', f: (a) => data(a.quando) }],
-        r.arquivos || [], (a) => [a.nome, a.sha256, a.cliente, a.servidor, a.motivo, a.veredito].join(' '), null, 'Nenhum arquivo examinado ainda. Só passam por aqui arquivos baixados sem criptografia.');
+        r.arquivos || [], (a) => [a.nome, a.sha256, a.cliente, a.servidor, a.motivo, a.veredito].join(' '), null, 'Nenhum arquivo examinado ainda. Só passam por aqui arquivos baixados sem criptografia ou pelo proxy.');
     }).fail(falhou);
 
     // Bloqueios
@@ -366,6 +384,90 @@ $(function () {
         r.acoes || [], (a) => [a.alvo, a.motivo, a.autor].join(' '), null, 'Nada foi bloqueado até agora.');
         caixa.on('click', '[data-desfazer]', function () { mandar('desfazer/' + $(this).data('desfazer')).done((x) => conferir(x, paginas.acoes)); });
     }).fail(falhou);
+
+    // Assistente
+
+    paginas.assistente = () => {
+        raiz.html(`<section class="content-box pn-painel pn-conversa"><div class="pn-falas" aria-live="polite"></div>
+            <form class="pn-pergunta"><input class="form-control" type="text" maxlength="500" autocomplete="off" placeholder="Pergunte sobre a sua rede" aria-label="Pergunta" required><button class="btn btn-primary" type="submit">Perguntar</button></form></section>`);
+        const falas = raiz.find('.pn-falas'), campo = raiz.find('input');
+        const exemplos = (lista) => {
+            const caixa = $('<div class="pn-acoes pn-fim">');
+            lista.forEach((t) => caixa.append($('<button class="btn btn-xs btn-default" type="button">').text(t).on('click', () => perguntar(t))));
+            return caixa;
+        };
+        const descer = () => falas.scrollTop(falas[0].scrollHeight);
+        const acao = ([tipo, alvo, rotulo]) => $('<button class="btn btn-xs btn-primary" type="button">').text(rotulo).on('click', function () {
+            const feito = () => $(this).replaceWith('<span class="pn-certo">Feito</span>');
+            if (tipo === 'desfazer') { pedir(rotulo, '<p>O endereço volta a ter acesso agora.</p>', 'Liberar', () => mandar('desfazer/' + Number(alvo)).done((x) => conferir(x, feito))); }
+            else { agir(tipo, alvo, 'Pedido pelo assistente', feito); }
+        });
+        function perguntar(texto) {
+            falas.append($('<p class="pn-eu">').text(texto));
+            const espera = $('<div class="pn-ela"><i class="fa fa-spinner fa-pulse" aria-label="Pensando"></i></div>').appendTo(falas);
+            descer();
+            mandar('perguntar', { pergunta: texto }).done((r) => {
+                espera.empty().append($('<p>').text(r.texto || r.mensagem));
+                if (r.modelo) { espera.append($('<p class="pn-fraco">').text(`Resposta do modelo ${r.modelo}. Confira antes de agir.`)); }
+                if (r.linhas && r.linhas.length) { espera.append(tabela(r.colunas.map((t, i) => ({ t: t, f: (l) => esc(l[i]) })), r.linhas, null, '')); }
+                const botoes = $('<div class="pn-acoes pn-fim">');
+                (r.acoes || []).forEach((a) => botoes.append(acao(a)));
+                (r.telas || []).forEach(([t, u]) => botoes.append($('<a class="btn btn-xs btn-default">').text(t).attr('href', u)));
+                if (botoes.children().length) { espera.append(botoes); }
+                if (r.exemplos) { espera.append(exemplos(r.exemplos)); }
+                descer();
+            }).fail(() => { espera.text('O motor não respondeu. Tente de novo.'); });
+        }
+        falas.append($('<div class="pn-ela">').append('<p>Respondo com os dados deste firewall. Nada muda sem você confirmar.</p>', exemplos(['Como está a rede?', 'Tem algum incidente?', 'Quem mais usou a internet esta semana?', 'O que devo corrigir primeiro?'])));
+        raiz.find('form').on('submit', (e) => { e.preventDefault(); const t = campo.val().trim(); if (t) { campo.val(''); perguntar(t); } });
+        campo.trigger('focus');
+    };
+
+    // Gestão central
+
+    paginas.frota = () => {
+        $('#pn-impressao').off('click').on('click', () => pedir('Ler impressão digital', '<label for="pn-url">Endereço do firewall</label><input id="pn-url" class="form-control" type="url" placeholder="https://192.168.50.1">', 'Ler', (d) => {
+            mandar('frota_impressao', { url: d.getModalBody().find('#pn-url').val().trim() }).done((x) => {
+                if (x.ok) { BootstrapDialog.show({ type: BootstrapDialog.TYPE_PRIMARY, title: 'Impressão digital', message: `<p>Compare com a do certificado no outro firewall, em Sistema, Certificados. Se for igual, cole no cadastro.</p><p class="pn-hash" style="user-select:all">${esc(x.impressao)}</p>`, buttons: [{ label: 'Fechar', action: (j) => j.close() }] }); }
+                else { avisar('Não foi possível concluir', x.mensagem); }
+            });
+        }));
+        ler('frota').done((r) => {
+            const lista = r.firewalls || [];
+            if (!lista.length) { raiz.html(vazio('Cadastre abaixo os outros firewalls para acompanhar todos daqui.')); return; }
+            const bons = lista.filter((f) => f.ok), graves = bons.reduce((s, f) => s + f.graves, 0);
+            const cartao = (rotulo, valor, nota) => `<div class="content-box"><span>${rotulo}</span><b>${valor}</b><em>${nota}</em></div>`;
+            raiz.html(`<div class="pn-numeros">${cartao('Firewalls', num(lista.length), `${num(bons.length)} respondendo`)}${cartao('Incidentes abertos', num(bons.reduce((s, f) => s + f.abertos, 0)), `${num(graves)} graves`)}
+                ${cartao('Menor nota', bons.length ? num(Math.min(...bons.map((f) => f.nota))) : '-', 'de 100')}${cartao('Sem proteção', num(bons.filter((f) => !f.ligado || !f.rodando).length), 'motor desligado ou parado')}</div>`);
+            raiz.append($(painel('Situação', '')).append(tabela([
+                { t: 'Firewall', f: (f) => `<b>${esc(f.nome)}</b><br><span class="pn-fraco">${esc(f.ok ? f.versao : f.url)}</span>` },
+                { t: 'Estado', f: (f) => !f.ok ? `<span class="pn-errado">${esc(f.mensagem)}</span>${f.visto ? `<br><span class="pn-fraco">visto ${ha(f.visto)}</span>` : ''}` : f.ligado && f.rodando ? '<span class="pn-certo">Protegendo</span>' : '<span class="pn-errado">Desligado</span>' },
+                { t: 'Nota', n: 1, f: (f) => f.ok ? `${num(f.nota)} ${esc(f.conceito)}` : '' }, { t: 'Abertos', n: 1, f: (f) => f.ok ? num(f.abertos) : '' }, { t: 'Graves', n: 1, f: (f) => f.ok ? num(f.graves) : '' },
+                { t: '', f: (f) => `<a class="btn btn-xs btn-default" target="_blank" rel="noopener noreferrer" href="${/^https:/.test(f.url) ? esc(f.url.replace(/\/$/, '')) : '#'}/ui/panthera/">Abrir</a>` }
+            ], lista, null, '')));
+            const resultado = (titulo, itens) => BootstrapDialog.show({ type: BootstrapDialog.TYPE_PRIMARY, title: esc(titulo), buttons: [{ label: 'Fechar', action: (d) => d.close() }],
+                message: $('<div>').append(tabela([{ t: 'Firewall', f: (x) => esc(x.nome) }, { t: 'Resultado', f: (x) => `<span class="${x.ok ? 'pn-certo' : 'pn-errado'}">${esc(x.mensagem || (x.ok ? 'Aplicado.' : 'Falhou.'))}</span>` }], itens, null, '')) });
+            const acoes = $(`<section class="content-box pn-painel"><header><h2>Fazer em todos</h2></header><form class="pn-form"><label>Bloquear endereço externo <input class="form-control" type="text" autocomplete="off" required></label>
+                <label>Por quanto tempo <select class="form-control"><option value="1440">1 dia</option><option value="10080">7 dias</option><option value="0">Até alguém desfazer</option></select></label>
+                <button class="btn btn-primary" type="submit">Bloquear em todos</button><button class="btn btn-default" type="button">Enviar regras daqui</button></form></section>`).appendTo(raiz);
+            acoes.find('form').on('submit', (e) => {
+                e.preventDefault();
+                const ip = acoes.find('input').val().trim(), minutos = acoes.find('select').val();
+                pedir('Bloquear em todos', `<p>Nenhuma rede deste firewall e de ${plural(lista.length, 'outro', 'outros')} vai conseguir falar com <b>${esc(ip)}</b>.</p>`, 'Bloquear', () => mandar('frota_bloquear', { alvo: ip, minutos: minutos }).done((x) => {
+                    if (x.ok) { resultado('Bloqueio de ' + ip, [{ nome: 'Este firewall', ...x.aqui }].concat(x.resultados)); } else { avisar('Não foi possível concluir', x.mensagem); }
+                }));
+            });
+            acoes.find('[type=button]').on('click', () => pedir('Enviar regras daqui', '<p>Copia as regras de aplicativos e as listas de ameaças deste firewall. As que têm o mesmo nome lá são trocadas; as outras ficam como estão. Regras ligadas a um domínio virtual não são enviadas.</p>'
+                + lista.map((f) => `<label class="pn-opcao"><input type="checkbox" value="${esc(f.uuid)}" ${f.ok ? 'checked' : 'disabled'}> ${esc(f.nome)}</label>`).join(''), 'Enviar', (d) => {
+                const escolhidos = d.getModalBody().find('input:checked').map((_, i) => i.value).get().join(',');
+                const espera = BootstrapDialog.show({ title: 'Enviando', message: 'Leva até um minuto por firewall.', closable: false });
+                mandar('frota_enviar', { firewalls: escolhidos }).done((x) => { if (x.ok) { resultado('Envio das regras', x.resultados); } else { avisar('Não foi possível concluir', x.mensagem); } })
+                    .fail(() => avisar('Não foi possível concluir', 'O envio demorou demais. Confira nos outros firewalls.')).always(() => espera.close());
+            }));
+            const todos = bons.flatMap((f) => f.incidentes.map((i) => ({ ...i, onde: f.nome, url: f.url }))).sort((a, b) => b.risco - a.risco);
+            raiz.append($(painel('Incidentes de todos', '')).append(tabela([{ t: 'Risco', f: (i) => risco(i.risco) }, { t: 'Firewall', f: (i) => esc(i.onde) }, { t: 'Dispositivo', f: quem }, { t: 'O que houve', f: (i) => `<span class="pn-largo">${esc(i.titulo)}</span>` }, { t: 'Quando', f: (i) => ha(i.atualizado) }], todos.slice(0, 50), null, 'Nenhum incidente aberto.')));
+        }).fail(falhou);
+    };
 
     // Nota de segurança
 
@@ -511,6 +613,18 @@ $(function () {
             lugar.find('[data-reativar]').on('click', function () { mandar('reativar/' + $(this).data('reativar')).done(silencios); });
         });
         silencios();
+        const limpeza = () => ler('limpeza').done((r) => {
+            const passo = (certo, texto, extra = '') => `<li><i class="fa ${certo ? 'fa-check pn-certo' : 'fa-times pn-errado'}" aria-label="${certo ? 'Certo' : 'Falta'}"></i> ${texto} ${certo ? '' : extra}</li>`;
+            const lugar = $('#pn-limpeza').html(`<h2>${r.instalado && r.proxy && r.servico && r.ligado_no_proxy && r.https ? 'Tudo pronto' : 'O que falta para funcionar'}</h2><ul class="pn-lista pn-passos">
+                ${passo(r.instalado, 'Módulo Squid instalado', '<a href="/ui/panthera/modulos">Instalar</a>')}${passo(r.proxy, 'Proxy ligado', '<a href="/ui/proxy">Abrir o proxy</a>')}
+                ${passo(r.servico, 'Limpeza ligada e rodando', '<span class="pn-fraco">Marque a opção acima e aplique.</span>')}${passo(r.ligado_no_proxy, 'Proxy usando a limpeza', r.instalado ? '<button class="btn btn-xs btn-primary" type="button">Ligar no proxy</button>' : '')}
+                ${passo(r.https, 'Inspeção de HTTPS', '<span class="pn-fraco">Sem ela, só arquivos sem criptografia são limpos. Precisa do certificado do firewall nos dispositivos.</span>')}</ul><p class="pn-fraco">${plural(r.limpos, 'documento limpo', 'documentos limpos')} até agora.</p>`);
+            const ligar = (trocar) => mandar('../ajustes/ligar_proxy', trocar ? { trocar: 1 } : {}).done((x) => {
+                if (x.ok) { limpeza(); } else if (x.trocar) { pedir('Trocar o serviço de exame', `<p>${esc(x.mensagem)}</p>`, 'Trocar', () => ligar(true)); } else { avisar('Não foi possível concluir', x.mensagem); }
+            });
+            lugar.find('button').on('click', () => ligar(false));
+        });
+        limpeza();
     };
 
     if (raiz.length && paginas[raiz.data('pagina')]) {

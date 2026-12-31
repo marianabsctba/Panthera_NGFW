@@ -34,8 +34,18 @@ class Config:
         self.malware = self._sim('malware/ligado')
         self.malware_clamav = self._sim('malware/clamav')
         self.malware_bloquear = self._sim('malware/bloquear')
+        self.sandbox = self._texto('malware/sandbox', '1') == '1'
         self.cape_url = self._texto('malware/cape_url').rstrip('/')
         self.cape_chave = self._texto('malware/cape_chave')
+
+        self.cdr = self._sim('limpeza/ligado')
+        self.cdr_bloquear = self._texto('limpeza/bloquear', '1') == '1'
+        self.quic = self._texto('geral/quic', 'liberar')
+
+        self.modelo_url = self._texto('assistente/url').rstrip('/') if self._sim('assistente/ligado') else ''
+        self.modelo_nome = self._texto('assistente/modelo')
+        self.modelo_chave = self._texto('assistente/chave')
+        self.frota = [{**self._item(f), 'uuid': f.get('uuid', '')} for f in self.no.findall('frota/firewall') if f.findtext('ligado') == '1']
 
         self.miragem = self._sim('miragem/ligado')
         self.miragem_portas = [int(p) for p in _lista(self._texto('miragem/portas', '23,445,1433,3389,5900'))

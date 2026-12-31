@@ -8,3 +8,9 @@ rm -f /usr/local/etc/suricata/conf.d/panthera.yaml \
 configctl template reload OPNsense/IDS > /dev/null 2>&1 || :
 configctl ids reload > /dev/null 2>&1 || :
 configctl filter reload > /dev/null 2>&1 || :
+# Com bypass=on o proxy segue navegando sem a limpeza; aqui sai só o que o Panthera acrescentou a ele.
+if [ -f /usr/local/etc/squid/pre-auth/60-panthera.conf ]; then
+	rm -f /usr/local/etc/squid/pre-auth/60-panthera.conf
+	/usr/local/sbin/configctl proxy reload >/dev/null 2>&1 || :
+fi
+rm -rf /var/db/panthera_entrada

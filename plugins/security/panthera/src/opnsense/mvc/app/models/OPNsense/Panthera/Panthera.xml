@@ -19,6 +19,10 @@
                 <Default>media</Default><Required>Y</Required>
                 <OptionValues><baixa>Baixa: menos avisos</baixa><media>Média</media><alta>Alta: avisa mais cedo</alta></OptionValues>
             </sensibilidade>
+            <quic type="OptionField">
+                <Default>liberar</Default><Required>Y</Required>
+                <OptionValues><liberar>Deixar passar</liberar><bloquear>Bloquear e fazer o navegador usar TLS</bloquear></OptionValues>
+            </quic>
             <retencao type="IntegerField"><Default>14</Default><Required>Y</Required><MinimumValue>1</MinimumValue><MaximumValue>90</MaximumValue><ValidationMessage>Use um valor de 1 a 90 dias.</ValidationMessage></retencao>
             <redes type="NetworkField"><Default>10.0.0.0/8,172.16.0.0/12,192.168.0.0/16</Default><Required>Y</Required><Multiple>Y</Multiple><AsList>Y</AsList><WildcardEnabled>N</WildcardEnabled><ValidationMessage>Informe redes válidas, como 192.168.0.0/16.</ValidationMessage></redes>
             <excecoes type="NetworkField"><Multiple>Y</Multiple><AsList>Y</AsList><WildcardEnabled>N</WildcardEnabled><ValidationMessage>Informe endereços ou redes válidos.</ValidationMessage></excecoes>
@@ -53,9 +57,30 @@
             <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
             <clamav type="BooleanField"><Default>1</Default><Required>Y</Required></clamav>
             <bloquear type="BooleanField"><Default>1</Default><Required>Y</Required></bloquear>
+            <sandbox type="BooleanField"><Default>1</Default><Required>Y</Required></sandbox>
             <cape_url type="UrlField"><ValidationMessage>Informe um endereço completo, como https://cape.exemplo.com.br.</ValidationMessage></cape_url>
             <cape_chave type="UpdateOnlyTextField"/>
         </malware>
+        <limpeza>
+            <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
+            <bloquear type="BooleanField"><Default>1</Default><Required>Y</Required></bloquear>
+        </limpeza>
+        <assistente>
+            <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
+            <url type="UrlField"><ValidationMessage>Informe um endereço completo, como http://192.168.1.20:11434.</ValidationMessage></url>
+            <modelo type="TextField"><Mask>/^[\w.:\/-]{1,80}$/</Mask><ValidationMessage>Informe o nome do modelo, como aparece no servidor.</ValidationMessage></modelo>
+            <chave type="UpdateOnlyTextField"/>
+        </assistente>
+        <frota>
+            <firewall type="ArrayField">
+                <ligado type="BooleanField"><Default>1</Default><Required>Y</Required></ligado>
+                <nome type="TextField"><Required>Y</Required><Mask>/^.{1,60}$/u</Mask><ValidationMessage>Dê um nome de até 60 caracteres.</ValidationMessage><Constraints><check001><ValidationMessage>Já existe um firewall com esse nome.</ValidationMessage><type>UniqueConstraint</type></check001></Constraints></nome>
+                <url type="UrlField"><Required>Y</Required><ValidationMessage>Informe um endereço https, como https://192.168.50.1.</ValidationMessage></url>
+                <chave type="TextField"><Required>Y</Required><Mask>/^[A-Za-z0-9+\/=]{20,200}$/</Mask><ValidationMessage>Cole a chave de API criada no outro firewall.</ValidationMessage></chave>
+                <segredo type="UpdateOnlyTextField"><Required>Y</Required></segredo>
+                <impressao type="TextField"><Mask>/^([0-9A-Fa-f]{2}:?){32}$/</Mask><ValidationMessage>A impressão digital SHA-256 tem 64 caracteres.</ValidationMessage></impressao>
+            </firewall>
+        </frota>
         <miragem>
             <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
             <portas type="CSVListField"><Default>23,445,1433,3389,5900</Default></portas>

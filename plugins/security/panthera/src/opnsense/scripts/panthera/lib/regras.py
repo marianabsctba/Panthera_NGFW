@@ -91,6 +91,11 @@ def proprias(cfg):
         'alert tcp $HOME_NET any -> any 23 (msg:"Panthera: Sessão Telnet sem criptografia"; flow:established,to_server; '
         'dsize:>0; threshold:type limit,track by_src,count 1,seconds 3600; classtype:policy-violation; sid:9101102; rev:1;)',
     ]
+    if cfg.quic == 'bloquear':
+        # O firewall corta a porta 443. O Suricata só reconhece QUIC nela, então nas outras vale o primeiro pacote: cabeçalho longo, versão e 1200 bytes.
+        for i, versao in enumerate(('00 00 00 01', '6b 33 43 cf')):
+            saida.append('drop udp $HOME_NET any -> $EXTERNAL_NET any (msg:"Panthera: QUIC bloqueado"; dsize:>1199; byte_test:1,&,128,0; content:"|%s|"; offset:1; depth:4; '
+                         'classtype:policy-violation; sid:%d; rev:1;)' % (versao, 9101200 + i))
     if cfg.malware:
         # Pelos primeiros bytes e pela extensão: a libmagic erra o tipo de arquivos pequenos ou montados de propósito.
         sid = 9102000

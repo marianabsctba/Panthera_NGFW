@@ -4,27 +4,34 @@
     <li class="active"><a data-toggle="tab" href="#geral">Geral</a></li>
     <li><a data-toggle="tab" href="#miragem">Miragem</a></li>
     <li><a data-toggle="tab" href="#malware">Antimalware</a></li>
+    <li><a data-toggle="tab" href="#limpeza">Limpeza de documentos</a></li>
     <li><a data-toggle="tab" href="#dlp">Dados pessoais</a></li>
     <li><a data-toggle="tab" href="#inteligencia">Listas de ameaças</a></li>
+    <li><a data-toggle="tab" href="#assistente">Assistente</a></li>
     <li><a data-toggle="tab" href="#silencios">Avisos silenciados</a></li>
 </ul>
 <div class="tab-content content-box">
     <div id="geral" class="tab-pane fade in active">{{ partial('layout_partials/base_form', ['fields': form_geral, 'id': 'frm_geral']) }}</div>
     <div id="miragem" class="tab-pane fade in">{{ partial('layout_partials/base_form', ['fields': form_miragem, 'id': 'frm_miragem']) }}</div>
     <div id="malware" class="tab-pane fade in">{{ partial('layout_partials/base_form', ['fields': form_malware, 'id': 'frm_malware']) }}</div>
+    <div id="limpeza" class="tab-pane fade in">
+        {{ partial('layout_partials/base_form', ['fields': form_limpeza, 'id': 'frm_limpeza']) }}
+        <div class="pn pn-dentro" id="pn-limpeza"></div>
+    </div>
     <div id="dlp" class="tab-pane fade in">{{ partial('layout_partials/base_form', ['fields': form_dlp, 'id': 'frm_dlp']) }}</div>
     <div id="inteligencia" class="tab-pane fade in">
         {{ partial('layout_partials/base_form', ['fields': form_inteligencia, 'id': 'frm_inteligencia']) }}
         {{ partial('layout_partials/base_bootgrid_table', gradeFonte) }}
         <div id="panthera" class="pn pn-dentro" data-pagina="fontes"></div>
     </div>
+    <div id="assistente" class="tab-pane fade in">{{ partial('layout_partials/base_form', ['fields': form_assistente, 'id': 'frm_assistente']) }}</div>
     <div id="silencios" class="tab-pane fade in"><div class="pn pn-dentro" id="pn-silencios"></div></div>
 </div>
 {{ partial('layout_partials/base_apply_button', {'data_endpoint': '/api/panthera/servico/reconfigure'}) }}
 {{ partial('layout_partials/base_dialog', ['fields': formFonte, 'id': gradeFonte['edit_dialog_id'], 'label': 'Lista de ameaças']) }}
 <script>
 $(function () {
-    const partes = ['geral', 'miragem', 'malware', 'dlp', 'inteligencia'];
+    const partes = ['geral', 'miragem', 'malware', 'limpeza', 'dlp', 'inteligencia', 'assistente'];
     const mapa = {};
     partes.forEach(function (p) { mapa['frm_' + p] = '/api/panthera/ajustes/get'; });
     mapDataToFormUI(mapa).done(function () {

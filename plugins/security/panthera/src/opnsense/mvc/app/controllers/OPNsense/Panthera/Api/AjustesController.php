@@ -26,6 +26,9 @@ class AjustesController extends ApiMutableModelControllerBase
         ['CINS Army', 'ip', 'https://cinsscore.com/list/ci-badguys.txt'],
     ];
 
+    /* bypass: se a limpeza parar, a navegação continua em vez de todas as páginas darem erro */
+    public const ICAP = 'icap://127.0.0.1:1345/resposta bypass=on';
+
     /* assinaturas que ficam de fora: antigas, informativas ou de uso comum, que só fariam barulho, e as repetidas pelo módulo et_open */
     private const SEM_USO = '/deleted|retired|activex|hunting|info|games|chat|inappropriate|icmp|voip|ta_abused|dyn_dns|user_agents|^opnsense|^et_open\.|urlhaus|threatfox/';
     /* assinaturas de alta confiança, que podem bloquear sozinhas */
@@ -119,6 +122,81 @@ class AjustesController extends ApiMutableModelControllerBase
     public function toggleDominioAction($uuid, $enabled = null)
     {
         return $this->alternar('dominios.dominio', $uuid, 'ligado');
+    }
+
+    public function searchFirewallAction()
+    {
+        $resposta = $this->searchBase('frota.firewall', ['ligado', 'nome', 'url'], 'nome');
+        foreach ($resposta['rows'] as &$linha) {
+            /* a chave de API do outro firewall nunca volta para o navegador */
+            unset($linha['chave'], $linha['segredo'], $linha['%segredo']);
+        }
+        return $resposta;
+    }
+
+    public function getFirewallAction($uuid = null)
+    {
+        return $this->getBase('firewall', 'frota.firewall', $uuid);
+    }
+
+    public function addFirewallAction()
+    {
+        return $this->addBase('firewall', 'frota.firewall');
+    }
+
+    public function setFirewallAction($uuid)
+    {
+        return $this->setBase('firewall', 'frota.firewall', $uuid);
+    }
+
+    public function delFirewallAction($uuid)
+    {
+        return $this->delBase('frota.firewall', $uuid);
+    }
+
+    public function toggleFirewallAction($uuid, $enabled = null)
+    {
+        return $this->alternar('frota.firewall', $uuid, 'ligado');
+    }
+
+    /**
+     * Liga o proxy na limpeza de documentos. Não troca um serviço ICAP que já esteja em uso sem avisar.
+     */
+    public function ligarProxyAction()
+    {
+        if (!$this->request->isPost()) {
+            return ['ok' => false, 'mensagem' => 'Use POST.'];
+        }
+        if (!class_exists('\\OPNsense\\Proxy\\Proxy')) {
+            return ['ok' => false, 'mensagem' => 'Instale o módulo Squid em Módulos.'];
+        }
+        Config::getInstance()->lock();
+        $proxy = new \OPNsense\Proxy\Proxy();
+        $icap = $proxy->forward->icap;
+        $atual = (string)$icap->ResponseURL;
+        if ((string)$icap->enable == '1' && !in_array($atual, ['', self::ICAP]) && $this->request->getPost('trocar') != '1') {
+            return ['ok' => false, 'trocar' => true, 'mensagem' => 'O proxy já usa outro serviço de exame: ' . $atual . '. A limpeza também usa o ClamAV, então pode ficar no lugar dele.'];
+        }
+        $icap->enable = '1';
+        $icap->ResponseURL = self::ICAP;
+        if ((string)$icap->RequestURL != '' && $this->request->getPost('trocar') != '1' && $atual == '') {
+            $icap->RequestURL = '';
+        }
+        $icap->EnablePreview = '1';
+        $falhas = $proxy->performValidation();
+        foreach ($falhas as $falha) {
+            if (strpos($falha->getField(), 'forward.icap') === 0) {
+                return ['ok' => false, 'mensagem' => $falha->getMessage()];
+            }
+        }
+        $proxy->serializeToConfig(false, true);
+        Config::getInstance()->save();
+        $backend = new Backend();
+        $backend->configdRun('template reload OPNsense/Proxy');
+        if ((string)$proxy->general->enabled == '1') {
+            $backend->configdRun('proxy restart');
+        }
+        return ['ok' => true, 'proxy' => (string)$proxy->general->enabled == '1', 'https' => (string)$proxy->forward->sslbump == '1'];
     }
 
     private function alternar($caminho, $uuid, $campo = 'ligada')

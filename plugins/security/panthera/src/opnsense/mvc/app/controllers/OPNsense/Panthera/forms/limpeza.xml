@@ -1,0 +1,14 @@
+<form>
+    <field>
+        <id>panthera.limpeza.ligado</id>
+        <label>Limpar documentos no proxy</label>
+        <type>checkbox</type>
+        <help>Tira macros, scripts, objetos embutidos e modelos externos de PDF, Word, Excel, PowerPoint e RTF antes da entrega. O documento chega com o texto e as imagens.</help>
+    </field>
+    <field>
+        <id>panthera.limpeza.bloquear</id>
+        <label>Barrar arquivo malicioso no proxy</label>
+        <type>checkbox</type>
+        <help>O arquivo é examinado antes da entrega, então vale já no primeiro download. Precisa do antimalware ligado.</help>
+    </field>
+</form>

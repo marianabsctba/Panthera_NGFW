@@ -1,0 +1,25 @@
+<form>
+    <field>
+        <id>panthera.assistente.ligado</id>
+        <label>Usar um modelo de linguagem</label>
+        <type>checkbox</type>
+        <help>O assistente já responde sem isto. O modelo só entra quando a pergunta foge do que ele sabe.</help>
+    </field>
+    <field>
+        <id>panthera.assistente.url</id>
+        <label>Endereço do servidor</label>
+        <type>text</type>
+        <help>Servidor que aceite /v1/chat/completions, como Ollama, llama.cpp ou vLLM. A pergunta e um resumo da rede, com nomes e endereços de dispositivos, são enviados para lá: prefira um servidor seu.</help>
+    </field>
+    <field>
+        <id>panthera.assistente.modelo</id>
+        <label>Modelo</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>panthera.assistente.chave</id>
+        <label>Chave</label>
+        <type>password</type>
+        <help>Só se o servidor pedir.</help>
+    </field>
+</form>

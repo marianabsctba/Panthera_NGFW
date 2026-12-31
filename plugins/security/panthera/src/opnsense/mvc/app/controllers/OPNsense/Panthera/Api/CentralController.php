@@ -152,6 +152,81 @@ class CentralController extends ApiControllerBase
         return $this->motor('relatorio', [self::numero($dias)]);
     }
 
+    public function perguntarAction()
+    {
+        return $this->mudanca('perguntar', [mb_substr(trim($this->request->getPost('pergunta', null, '')), 0, 500)]);
+    }
+
+    public function limpezaAction()
+    {
+        return $this->motor('limpeza');
+    }
+
+    /**
+     * Limpa um documento enviado pela tela. O arquivo passa por uma pasta temporária e é apagado em seguida.
+     */
+    public function limparAction()
+    {
+        if (!$this->request->isPost()) {
+            return ['ok' => false, 'mensagem' => 'Use POST.'];
+        }
+        $dados = base64_decode($this->request->getPost('dados', null, ''), true);
+        if (empty($dados) || strlen($dados) > 16 * 1024 * 1024) {
+            return ['ok' => false, 'mensagem' => 'Envie um documento de até 16 MB.'];
+        }
+        $caminho = '/tmp/panthera_' . bin2hex(random_bytes(16));
+        $arquivo = fopen($caminho, 'x');
+        if ($arquivo === false) {
+            return ['ok' => false, 'mensagem' => 'Não foi possível guardar o documento.'];
+        }
+        try {
+            chmod($caminho, 0600);
+            fwrite($arquivo, $dados);
+            fclose($arquivo);
+            $resposta = $this->motor('limpar', [$caminho, mb_substr(basename($this->request->getPost('nome', null, 'documento')), 0, 200)]);
+            if (!empty($resposta['ok'])) {
+                clearstatcache();
+                $resposta['dados'] = base64_encode(file_get_contents($caminho));
+            }
+            return $resposta;
+        } finally {
+            @unlink($caminho);
+        }
+    }
+
+    public function frotaAction()
+    {
+        return $this->motor('frota');
+    }
+
+    public function frotaBloquearAction()
+    {
+        $alvo = trim($this->request->getPost('alvo', null, ''));
+        if (!filter_var($alvo, FILTER_VALIDATE_IP)) {
+            return ['ok' => false, 'mensagem' => 'Informe um endereço IP válido.'];
+        }
+        $minutos = min(525600, (int)$this->request->getPost('minutos', null, 0));
+        return $this->mudanca('frota_bloquear', [$alvo, self::numero($minutos), $this->getUserName() ?: 'administrador']);
+    }
+
+    public function frotaEnviarAction()
+    {
+        $escolhidos = $this->request->getPost('firewalls', null, '');
+        if (!preg_match('/^[0-9a-f-]{36}(,[0-9a-f-]{36})*$/', $escolhidos)) {
+            return ['ok' => false, 'mensagem' => 'Escolha pelo menos um firewall.'];
+        }
+        return $this->mudanca('frota_enviar', [$escolhidos]);
+    }
+
+    public function frotaImpressaoAction()
+    {
+        $url = trim($this->request->getPost('url', null, ''));
+        if (!filter_var($url, FILTER_VALIDATE_URL) || strpos($url, 'https://') !== 0) {
+            return ['ok' => false, 'mensagem' => 'Informe o endereço com https.'];
+        }
+        return $this->mudanca('frota_impressao', [$url]);
+    }
+
     public function ensaioAction()
     {
         $tipo = $this->request->getPost('tipo');

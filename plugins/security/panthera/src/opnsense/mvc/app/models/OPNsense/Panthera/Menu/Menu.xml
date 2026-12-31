@@ -1,6 +1,7 @@
 <menu>
     <Panthera VisibleName="Panthera" order="1" cssClass="fa fa-paw">
         <Central order="10" url="/ui/panthera/" cssClass="fa fa-dashboard fa-fw"/>
+        <Assistente order="15" url="/ui/panthera/assistente" cssClass="fa fa-comments-o fa-fw"/>
         <Incidentes order="20" url="/ui/panthera/incidentes" cssClass="fa fa-bolt fa-fw"/>
         <Dispositivos order="30" url="/ui/panthera/dispositivos" cssClass="fa fa-laptop fa-fw"/>
         <Aplicativos order="40" url="/ui/panthera/aplicativos" cssClass="fa fa-th-large fa-fw"/>
@@ -12,6 +13,7 @@
         <Relatorio VisibleName="Relatório" order="85" url="/ui/panthera/relatorio" cssClass="fa fa-file-text-o fa-fw"/>
         <Modulos VisibleName="Módulos" order="90" url="/ui/panthera/modulos" cssClass="fa fa-cubes fa-fw"/>
         <Gerenciamento order="95" url="/ui/panthera/gerenciamento" cssClass="fa fa-server fa-fw"/>
+        <Frota VisibleName="Gestão central" order="97" url="/ui/panthera/frota" cssClass="fa fa-sitemap fa-fw"/>
         <Ajustes order="100" url="/ui/panthera/ajustes" cssClass="fa fa-sliders fa-fw"/>
         <Registro order="110" url="/ui/diagnostics/log/core/panthera" cssClass="fa fa-eye fa-fw"/>
     </Panthera>

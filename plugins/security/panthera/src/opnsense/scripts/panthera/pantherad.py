@@ -2,6 +2,8 @@
 """Serviço do Panthera NGFW: lê o Suricata, detecta, junta em incidentes e responde."""
 import json
 import os
+import re
+import shutil
 import signal
 import sqlite3
 import subprocess
@@ -22,6 +24,13 @@ SURICATA = '/usr/local/etc/suricata/suricata.yaml'
 EXTRA = '/usr/local/etc/suricata/conf.d/panthera.yaml'
 INSTALADA = '/usr/local/etc/suricata/opnsense.rules/panthera.rules'
 PID = '/var/run/pantherad.pid'
+LIMPEZA = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'panthera_icap.py')
+ENTRADA = '/var/db/panthera_entrada'
+PROXY = '/usr/local/etc/squid/pre-auth/60-panthera.conf'
+# Pedaço de arquivo ou compactação desconhecida passariam sem exame.
+PROXY_TEXTO = ('# Gerado pelo Panthera NGFW.\n'
+               'acl panthera_arquivos urlpath_regex -i \\.(pdf|docx?|docm|dotm|xls[xmb]?|ppt[xm]?|rtf|zip|rar|7z|exe|msi|dll|scr|ps1|vbs|jse|wsf|hta|bat|cmd|lnk|iso|img|jar)([?;]|$)\n'
+               'request_header_access Range deny panthera_arquivos\nrequest_header_access Accept-Encoding deny panthera_arquivos\n')
 EVE_MAXIMO = 256 * 1024 * 1024
 
 
@@ -161,7 +170,7 @@ class Servico:
         self.resultados = Queue(maxsize=2000)
         self.conversas, self.nomes, self.vistos = {}, {}, {}
         self.servidores = set()
-        self.isca = None
+        self.isca = self.limpeza = None
         self.eventos = self.descartados = 0
         self.proximo = {}
         self.montar()
@@ -182,6 +191,51 @@ class Servico:
                                         lambda ip, porta: self._por(self.resultados, ('isca', ip, porta)))
             if self.isca.recusadas:
                 registrar('portas de isca já em uso: %s' % sorted(set(self.isca.recusadas)), syslog.LOG_WARNING)
+
+        self.parar_limpeza()
+
+    def parar_limpeza(self):
+        if self.limpeza:
+            self.limpeza.terminate()
+            try:
+                self.limpeza.wait(10)
+            except subprocess.TimeoutExpired:
+                self.limpeza.kill()
+            self.limpeza = None
+
+    def cuidar_da_limpeza(self):
+        """Mantém o serviço de limpeza de pé enquanto estiver ligado, e o proxy sem atalhos que o driblem."""
+        quer = self.cfg.ligado and self.cfg.cdr
+        if quer and (self.limpeza is None or self.limpeza.poll() is not None):
+            if self.limpeza is not None:
+                registrar('limpeza de documentos caiu e será religada', syslog.LOG_WARNING)
+            self.limpeza = subprocess.Popen([sys.executable, LIMPEZA], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if os.path.isdir(os.path.dirname(PROXY)):
+            usa = quer and '127.0.0.1:1345' in (self.cfg.xml.findtext('OPNsense/proxy/forward/icap/ResponseURL') or '')
+            if (usa or os.path.exists(PROXY)) and escrever(PROXY, PROXY_TEXTO if usa else None) and self.cfg.xml.findtext('OPNsense/proxy/general/enabled') == '1':
+                configd('proxy', 'reload')
+
+    def receber_da_limpeza(self):
+        try:
+            todos = os.listdir(ENTRADA)
+        except OSError:
+            return
+        for n in todos:
+            if re.fullmatch(r'[0-9a-f]{64}\.retido', n) and os.path.isfile(os.path.join(ENTRADA, n)) and not os.path.islink(os.path.join(ENTRADA, n)):
+                os.makedirs(malware.RETIDOS, mode=0o700, exist_ok=True)
+                destino = os.path.join(malware.RETIDOS, n[:64])
+                shutil.move(os.path.join(ENTRADA, n), destino)
+                os.chown(destino, 0, 0)
+                os.chmod(destino, 0o400)
+        nomes = sorted(n for n in todos if n.endswith('.json'))[:500]
+        for n in nomes:
+            caminho = os.path.join(ENTRADA, n)
+            try:
+                with open(caminho, encoding='utf-8') as f:
+                    self._por(self.resultados, ('arquivo', json.load(f), None))
+            except ValueError:
+                pass
+            os.remove(caminho)
 
     @staticmethod
     def _enderecos_da_maquina():
@@ -330,7 +384,7 @@ class Servico:
                                 'titulo': 'Tocou na isca de %s (porta %d)' % (miragem.NOMES.get(b, 'rede'), b), 'detalhe': {'porta': b}})
                 continue
             self.db.execute('INSERT OR REPLACE INTO arquivo VALUES (:sha256, :nome, :tipo, :tamanho, :cliente, :servidor, :quando, :veredito, :motivo)', a)
-            if a['veredito'] != 'limpo':
+            if a['veredito'] not in ('limpo', 'desarmado'):
                 self.sinal({'detector': 'malware', 'ip': a['cliente'], 'alvo': a['servidor'], 'peso': 0.85 if a['veredito'] == 'malicioso' else 0.5,
                             'titulo': 'Recebeu %s: %s' % (a['nome'], a['motivo']), 'detalhe': {'sha256': a['sha256'], 'tipo': a['tipo']}})
                 self.proximo['hashes'] = 0
@@ -354,6 +408,9 @@ class Servico:
             for tipo in ('quarentena', 'bloqueio'):
                 resposta.sincronizar(self.db, tipo)
             resposta.trocar_tabela('internas', [*self.cfg.redes, *self.proprios, *resposta.SEMPRE_INTERNO])
+        if self._hora_de('limpeza_viva', 10):
+            self.cuidar_da_limpeza()
+        self.receber_da_limpeza()
         if self._hora_de('suricata', 60):
             aplicar_suricata(self.cfg)
         if self.cfg.malware_bloquear and self.cfg.malware and self._hora_de('hashes', 300):
@@ -462,6 +519,7 @@ class Servico:
             if not linhas:
                 self.parar.wait(0.5)
         self.descarregar()
+        self.parar_limpeza()
         if self.isca:
             self.isca.encerrar()
         registrar('encerrado')

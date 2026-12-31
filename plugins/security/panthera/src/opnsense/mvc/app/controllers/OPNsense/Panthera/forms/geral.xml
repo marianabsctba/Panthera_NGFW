@@ -24,6 +24,12 @@
         <help>Use 0 para não ter prazo.</help>
     </field>
     <field>
+        <id>panthera.geral.quic</id>
+        <label>QUIC (HTTP/3)</label>
+        <type>dropdown</type>
+        <help>O QUIC esconde mais do que o TLS e não passa pela inspeção de HTTPS. Bloqueado, os navegadores voltam sozinhos para o TLS.</help>
+    </field>
+    <field>
         <id>panthera.geral.excecoes</id>
         <label>Nunca bloquear</label>
         <type>select_multiple</type>

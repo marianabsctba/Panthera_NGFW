@@ -9,6 +9,14 @@ rede ── Suricata ── panthera.json ── pantherad ── SQLite ── 
 
 O **Suricata** inspeciona o tráfego e escreve um evento por conexão, consulta DNS, site e arquivo. O **pantherad** lê esses eventos, detecta, junta em incidentes e age pelas tabelas do **pf**. A tela conversa com ele pela API do OPNsense.
 
+Com a limpeza ligada, os downloads feitos pelo proxy passam antes por outro processo, o **panthera_icap**, que limpa ou barra o arquivo na hora:
+
+```
+dispositivo ── Squid ── panthera_icap ── arquivo limpo
+                             │
+                             └── resultado ── pantherad
+```
+
 ## Onde está cada coisa
 
 | Pasta | Conteúdo |
@@ -29,6 +37,11 @@ Dentro do plugin, o motor fica em `src/opnsense/scripts/panthera`:
 | `lib/correlacao.py` | Junta sinais em incidentes e calcula o risco |
 | `lib/resposta.py` | Quarentena e bloqueio, com proteção contra bloquear o próprio firewall |
 | `lib/regras.py` | Gera as regras de aplicativos, dados pessoais e captura de arquivos |
+| `panthera_icap.py` | Recebe os arquivos do proxy e devolve limpos ou barrados |
+| `lib/cdr.py` | Refaz PDF, Office e RTF sem a parte ativa |
+| `lib/sandbox.py` e `lib/jscript.py` | Acompanham o que um script faria, em um ambiente simulado |
+| `lib/assistente.py` | Responde perguntas com os dados do banco |
+| `lib/frota.py` | Conversa com os outros firewalls |
 | `lib/ensaio.py` | Calcula quem seria afetado por um bloqueio |
 
 ## Decisões
@@ -36,6 +49,10 @@ Dentro do plugin, o motor fica em `src/opnsense/scripts/panthera`:
 **Só pontos de extensão oficiais.** Nenhum arquivo do OPNsense é alterado, para que as atualizações continuem funcionando.
 
 **Python no motor.** O trabalho pesado, que é olhar cada pacote, fica com o Suricata e o pf, em C. O motor só recebe os eventos prontos. Em uma máquina virtual, ele processou 32 mil eventos por segundo em um núcleo. Meça no seu equipamento com `python3 testes/desempenho.py`.
+
+**Arquivo suspeito longe do root.** Quem abre arquivos da internet roda sem privilégio, e a sandbox roda em um processo separado, com limite de tempo e memória. O interpretador de JScript é próprio e não tem acesso a disco nem a rede.
+
+**O certificado vem antes da chave.** Na gestão central, a chave de API só é enviada depois que o certificado do outro firewall confere. Se ele mudar, a conversa para.
 
 **Vectorscan nas assinaturas.** Com 51 mil assinaturas, o algoritmo padrão usou 2,6 GB de memória; o Vectorscan, 0,6 GB. A ativação escolhe o Vectorscan quando o processador permite e recusa máquinas com pouca memória.
 

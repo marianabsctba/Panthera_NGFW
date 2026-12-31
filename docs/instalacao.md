@@ -35,6 +35,23 @@ Se você ainda não tinha escolhido assinaturas no OPNsense, a ativação liga u
 - Inclua servidores críticos em **Ajustes → Nunca bloquear**.
 - Só então passe para **Conter**, em que o Panthera isola sozinho.
 
+## Limpar documentos
+
+1. Em **Panthera → Módulos**, instale o Squid.
+2. Em **Serviços → Squid**, ligue o proxy nas redes internas. Para incluir HTTPS, ligue a inspeção e instale o certificado do firewall nos dispositivos.
+3. Em **Panthera → Ajustes → Limpeza de documentos**, ligue a limpeza, aplique e use **Ligar no proxy**. A mesma aba mostra o que falta.
+4. Em **Ajustes → Geral**, bloqueie o QUIC. Sem isso, o navegador pode desviar do proxy.
+
+Avise as pessoas antes de abrir o HTTPS. Isso permite ver o conteúdo do que elas acessam e, em empresas, precisa de regra clara.
+
+## Acompanhar outros firewalls
+
+1. No outro firewall, instale o Panthera e crie um usuário com acesso só ao Panthera e ao painel inicial. Gere uma chave de API para ele.
+2. Neste, abra **Panthera → Gestão central** e cadastre o endereço e a chave.
+3. Se o certificado for o de fábrica, use **Ler impressão digital** e compare com a que aparece no outro firewall.
+
+Use essa conexão por VPN ou rede de gerência, não pela internet aberta.
+
 ## Remover
 
-Em **Sistema → Firmware → Plugins**, remova `os-panthera` e `os-theme-panthera`. As regras e tabelas do Panthera saem junto. O IPS continua ligado, porque pertence ao OPNsense; desligue em **Serviços → Detecção de intrusão** se quiser.
+Em **Sistema → Firmware → Plugins**, remova `os-panthera` e `os-theme-panthera`. As regras e tabelas do Panthera saem junto, e o proxy continua navegando sem a limpeza. O IPS continua ligado, porque pertence ao OPNsense; desligue em **Serviços → Detecção de intrusão** se quiser.

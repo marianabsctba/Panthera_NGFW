@@ -18,8 +18,13 @@ O OPNsense continua fazendo o que já faz bem: firewall, NAT, VPN, roteamento e 
 - **Controle de aplicativos.** 163 aplicativos em 18 categorias, incluindo bancos, apostas e IA generativa, com regra por rede ou por domínio virtual.
 - **Domínios virtuais.** Separa redes, setores ou clientes no mesmo equipamento.
 - **Antimalware de rede.** Captura arquivos no tráfego, analisa, consulta o ClamAV e bloqueia o que já foi reconhecido.
+- **Limpeza de documentos.** Tira macros, scripts e arquivos escondidos de PDF e Office baixados pelo proxy, e entrega o documento limpo.
+- **Sandbox para scripts.** Mostra o que um script faria, como baixar e executar um programa, e barra antes de chegar.
+- **QUIC.** Bloqueia o protocolo que desvia da inspeção, e o navegador volta ao HTTPS comum.
 - **Dados pessoais.** Avisa ou bloqueia CPF, CNPJ e cartão saindo sem criptografia, conferindo os dígitos para evitar alarme falso.
 - **Gerenciamento.** Serviços, administradores, cópia da configuração, atualizações e reinício em uma tela só, que também funciona no celular.
+- **Gestão central.** Acompanha vários firewalls, bloqueia um endereço em todos e copia regras entre eles.
+- **Assistente.** Responde perguntas em português sobre a sua rede. Só age depois do seu clique.
 - **Listas de ameaças**, **nota de segurança** com o que corrigir primeiro e **relatório** pronto para imprimir.
 
 ### O que é diferente
@@ -36,6 +41,7 @@ WAF, proxy com inspeção de HTTPS, antispam, SD-WAN e outros vêm de módulos o
 |---|---|
 | ![Incidente com as etapas do ataque e o que fazer](docs/telas/incidente.jpg) | ![Ensaio mostrando quem seria afetado pelo bloqueio do TikTok](docs/telas/ensaio.jpg) |
 | ![Domínios virtuais](docs/telas/dominios.jpg) | ![Relatório de segurança da rede](docs/telas/relatorio.jpg) |
+| ![Gestão central com dois firewalls](docs/telas/frota.jpg) | ![Assistente respondendo como está a rede](docs/telas/assistente.jpg) |
 | ![Gerenciamento, com serviços, administradores e cópias](docs/telas/gerenciamento.jpg) | <img src="docs/telas/celular.jpg" alt="Central no celular" width="260"> |
 
 Os dados das telas são de ataques simulados no laboratório.

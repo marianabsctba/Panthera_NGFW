@@ -11,7 +11,7 @@ class AjustesController extends \OPNsense\Base\IndexController
 {
     public function indexAction()
     {
-        foreach (['geral', 'miragem', 'malware', 'dlp', 'inteligencia'] as $nome) {
+        foreach (['geral', 'miragem', 'malware', 'limpeza', 'dlp', 'inteligencia', 'assistente'] as $nome) {
             $this->view->setVar('form_' . $nome, $this->getForm($nome));
         }
         $this->view->formFonte = $this->getForm('fonte');

@@ -379,7 +379,7 @@ class Detectores:
                 yield sinal('dlp', dentro, nome, 0.6 if total >= 10 else 0.35,
                             'Enviou %s sem criptografia para %s' % (resumo or 'conteúdo com termo protegido', nome),
                             achados=achados)
-        elif 9101000 <= sid < 9102000:
+        elif 9101000 <= sid < 9101200:  # o QUIC bloqueado (9101200) é política, não ameaça
             detector = 'mineracao' if sid < 9101100 else 'texto_aberto'
             if self._uma_vez((detector, dentro, fora), agora, 3600):
                 yield sinal(detector, dentro, fora, 0.65 if detector == 'mineracao' else 0.25,

@@ -1,0 +1,49 @@
+<form>
+    <field>
+        <id>firewall.ligado</id>
+        <label>Acompanhar</label>
+        <type>checkbox</type>
+        <grid_view>
+            <width>8em</width>
+            <type>boolean</type>
+            <formatter>rowtoggle</formatter>
+        </grid_view>
+    </field>
+    <field>
+        <id>firewall.nome</id>
+        <label>Nome</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>firewall.url</id>
+        <label>Endereço</label>
+        <type>text</type>
+        <help>Endereço do painel, com https.</help>
+    </field>
+    <field>
+        <id>firewall.chave</id>
+        <label>Chave de API</label>
+        <type>text</type>
+        <help>No outro firewall, crie um usuário só para isto, com permissão para Panthera NGFW e para o painel do sistema, e gere uma chave de API para ele.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+    <field>
+        <id>firewall.segredo</id>
+        <label>Segredo da API</label>
+        <type>password</type>
+        <grid_view>
+            <ignore>true</ignore>
+        </grid_view>
+    </field>
+    <field>
+        <id>firewall.impressao</id>
+        <label>Impressão digital do certificado</label>
+        <type>text</type>
+        <help>Deixe vazio se o certificado é de uma autoridade reconhecida. Se for autoassinado, use Ler impressão digital, confira no outro firewall e cole aqui.</help>
+        <grid_view>
+            <visible>false</visible>
+        </grid_view>
+    </field>
+</form>

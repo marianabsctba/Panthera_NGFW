@@ -62,7 +62,7 @@ input[type=checkbox], input[type=radio] { accent-color: #d6339a; }
 .table-hover > tbody > tr:hover > td, .table-hover > tbody > tr:hover > th { background: #26262b; }
 .modal-content, .bootstrap-dialog .modal-content { border: 1px solid #4a4a52; border-radius: 8px; background: #111114; }
 .bootstrap-dialog .modal-header, .modal-header { border-bottom: 1px solid #e873bd; border-radius: 7px 7px 0 0; }
-.bootstrap-dialog .bootstrap-dialog-title, .modal-title { color: #fff; font-weight: 600; }
+.bootstrap-dialog .modal-header .bootstrap-dialog-header .bootstrap-dialog-title, .modal-title { color: #fff; font-weight: 600; }
 .bootstrap-dialog.type-primary .modal-header, .bootstrap-dialog.type-info .modal-header, .bootstrap-dialog.type-default .modal-header { background: linear-gradient(100deg, #3d0a2c, #8a1560 45%, #b02a81 60%, #5a0d3f); }
 .modal-footer { border-top-color: #34343a; }
 .progress-bar { background: var(--metal-botao); }

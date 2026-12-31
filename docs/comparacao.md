@@ -30,11 +30,11 @@ A coluna dos fabricantes vem da documentação pública deles em dezembro de 202
 |---|---|---|
 | IPS | OPNsense, com Suricata e assinaturas abertas | Os quatro, com assinaturas próprias |
 | Antimalware | Panthera e módulo ClamAV | Os quatro |
-| Sandbox | Panthera envia para um servidor CAPE seu. Sem teste real | Não verifiquei a fundo |
+| Sandbox | Panthera, para scripts. Programas só com um servidor CAPE seu, sem teste real | Não verifiquei a fundo |
 | Listas externas de ameaças | Panthera | Os quatro |
 | Reputação colaborativa | Módulo CrowdSec | Não verifiquei |
 | Proteção contra negação de serviço | OPNsense, básico | Os quatro |
-| Documentos reconstruídos sem conteúdo ativo (CDR) | Não tem | Check Point |
+| Documentos reconstruídos sem conteúdo ativo (CDR) | Panthera, com o módulo Squid | FortiGate e Check Point |
 
 ## Aplicativos e conteúdo
 
@@ -44,7 +44,7 @@ A coluna dos fabricantes vem da documentação pública deles em dezembro de 202
 | Controle de IA generativa | Panthera, por aplicativo | Os quatro, alguns olhando o conteúdo |
 | Filtro de sites | OPNsense, por DNS, e módulo Squid | Os quatro |
 | Inspeção de HTTPS | Módulo Squid | Os quatro |
-| Inspeção de QUIC | Não tem | Palo Alto e Check Point |
+| QUIC | Panthera bloqueia e força o HTTPS comum. Não lê o conteúdo | FortiGate, Palo Alto e Check Point leem o conteúdo |
 | Proteção de dados pessoais | Panthera, com CPF, CNPJ e cartão | Os quatro; no Sophos, só no e-mail |
 | WAF | Módulo nginx com NAXSI | FortiGate e Sophos; Check Point em parte |
 | E-mail | Módulos Postfix e Rspamd | FortiGate, Sophos e Check Point |
@@ -70,8 +70,8 @@ A coluna dos fabricantes vem da documentação pública deles em dezembro de 202
 | Nota de segurança | Panthera, com referência a CIS e ISO 27001 | Alguns |
 | Regras sem uso | Panthera, depois de 30 dias de medição | Alguns |
 | Relatório para imprimir | Panthera, sem envio agendado | Alguns, com envio agendado |
-| Gestão central de vários firewalls | Não tem | Outro produto do fabricante |
-| Assistente de IA | Não tem | Alguns |
+| Gestão central de vários firewalls | Panthera: situação, bloqueio em todos e cópia de regras | Outro produto do fabricante, mais completo |
+| Assistente | Panthera, por perguntas em português. Modelo de linguagem opcional, sem teste real | Alguns |
 
 ## Fontes
 

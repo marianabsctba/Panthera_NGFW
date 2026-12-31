@@ -2,13 +2,15 @@
 """Comandos usados pela tela, sempre com resposta em JSON."""
 import json
 import os
+import re
 import signal
+import socket
 import subprocess
 import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib import banco, correlacao, ensaio, inteligencia, postura, regras, relatorio, resposta  # noqa: E402
+from lib import assistente, banco, cdr, correlacao, ensaio, frota, inteligencia, postura, regras, relatorio, resposta  # noqa: E402
 from lib.config import Config  # noqa: E402
 from lib.detectores import CATALOGO  # noqa: E402
 
@@ -236,7 +238,43 @@ def atualizar_fontes(db, cfg):
     return {'ok': True, 'fontes': lista}
 
 
+def limpar(db, cfg, caminho, nome):
+    """Limpa um documento enviado pela tela. Escreve por cima do mesmo arquivo temporário, que é da própria tela."""
+    if not re.fullmatch(r'/tmp/panthera_[0-9a-f]{32}', caminho):
+        return {'ok': False, 'mensagem': 'Pedido inválido.'}
+    with open(os.open(caminho, os.O_RDWR | os.O_NOFOLLOW), 'r+b') as f:
+        dados = f.read()
+        if cdr.tipo(dados) is None:
+            return {'ok': False, 'mensagem': 'Só dá para limpar PDF, Word, Excel, PowerPoint e RTF.'}
+        try:
+            novo, saiu = cdr.limpar(dados)
+        except cdr.NaoDeu as erro:
+            return {'ok': False, 'mensagem': 'Não foi possível limpar: %s.' % erro}
+        f.seek(0)
+        f.write(novo)
+        f.truncate()
+    return {'ok': True, 'nome': nome, 'removido': saiu}
+
+
+def limpeza(db, cfg):
+    """Situação da limpeza: o serviço, o proxy e a inspeção de HTTPS."""
+    try:
+        with socket.create_connection(('127.0.0.1', 1345), timeout=2):
+            servico = True
+    except OSError:
+        servico = False
+    proxy = cfg.xml.find('OPNsense/proxy')
+    ler = lambda c: (proxy.findtext(c) or '') if proxy is not None else ''  # noqa: E731
+    return {'ok': True, 'ligada': cfg.cdr, 'servico': servico, 'instalado': os.path.exists('/usr/local/sbin/squid'), 'proxy': ler('general/enabled') == '1',
+            'ligado_no_proxy': ler('forward/icap/enable') == '1' and '127.0.0.1:1345' in ler('forward/icap/ResponseURL'), 'https': ler('forward/sslbump') == '1' and ler('forward/sslurlonly') != '1',
+            'limpos': db.execute("SELECT count(*) FROM arquivo WHERE veredito = 'desarmado'").fetchone()[0]}
+
+
 COMANDOS = {
+    'limpar': limpar, 'limpeza': limpeza, 'perguntar': lambda db, cfg, texto: assistente.perguntar(db, cfg, texto), 'frota': frota.situacao,
+    'frota_bloquear': lambda db, cfg, ip, minutos, autor: {'ok': True, 'aqui': resposta.aplicar(db, cfg, 'bloqueio', ip, 'Gestão central', autor, int(minutos) or None),
+                                                           'resultados': frota.bloquear(cfg, ip, minutos, autor)},
+    'frota_enviar': lambda db, cfg, escolhidos: frota.enviar_regras(cfg, escolhidos.split(',')), 'frota_impressao': lambda db, cfg, url: frota.impressao(url),
     'resumo': resumo, 'incidentes': incidentes, 'incidente': incidente, 'mudar_incidente': mudar_incidente, 'silenciar': silenciar,
     'silencios': silencios, 'reativar': reativar, 'dispositivos': dispositivos, 'dispositivo': dispositivo, 'arquivos': arquivos, 'acoes': acoes,
     'agir': agir, 'desfazer': desfazer, 'opcoes_aplicativos': opcoes_aplicativos, 'catalogo': catalogo, 'modulos': modulos, 'fontes': fontes,
@@ -249,6 +287,8 @@ COMANDOS = {
 def main():
     try:
         r = COMANDOS[sys.argv[1]](banco.abrir(), Config(), *sys.argv[2:])
+    except frota.Falha as erro:
+        r = {'ok': False, 'mensagem': str(erro)}
     except (KeyError, IndexError, TypeError, ValueError):
         r = {'ok': False, 'mensagem': 'Pedido inválido.'}
     if r is not None:

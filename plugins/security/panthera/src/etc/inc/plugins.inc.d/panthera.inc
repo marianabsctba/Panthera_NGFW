@@ -116,11 +116,29 @@ function panthera_dominios($fw)
  */
 function panthera_firewall($fw)
 {
+    global $config;
+
     if (!panthera_ligado()) {
         return;
     }
 
     panthera_dominios($fw);
+
+    if (($config['OPNsense']['Panthera']['geral']['quic'] ?? '') == 'bloquear') {
+        $internas = [];
+        foreach ($config['interfaces'] ?? [] as $nome => $interface) {
+            if (!empty($interface['enable']) && $nome != 'wan' && $nome != 'lo0' && empty($interface['gateway'])) {
+                $internas[] = $nome;
+            }
+        }
+        /* reject e não block: o navegador percebe na hora e tenta por TLS */
+        foreach (empty($internas) ? [] : ['inet', 'inet6'] as $protocolo) {
+            $fw->registerFilterRule(1, [
+                'ipprotocol' => $protocolo, 'interface' => implode(',', $internas), 'direction' => 'in', 'type' => 'reject', 'quick' => true, 'log' => true,
+                'protocol' => 'udp', 'to' => '<panthera_internas>', 'to_not' => true, 'to_port' => '443', 'descr' => 'Panthera: QUIC bloqueado',
+            ]);
+        }
+    }
 
     $regras = [
         ['de' => 'panthera_quarentena', 'direcao' => 'in', 'nome' => 'Panthera: dispositivo em quarentena'],
