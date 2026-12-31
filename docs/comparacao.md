@@ -64,6 +64,7 @@ A coluna dos fabricantes vem da documentação pública deles em dezembro de 202
 
 | Recurso | Panthera NGFW | Nos fabricantes |
 |---|---|---|
+| Serviços, contas, cópias e atualizações em uma tela | Panthera, com as APIs do OPNsense | Os quatro |
 | API e perfis de administrador | OPNsense | Os quatro |
 | Envio de registros para SIEM | OPNsense e módulo Wazuh | Os quatro |
 | Nota de segurança | Panthera, com referência a CIS e ISO 27001 | Alguns |

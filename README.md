@@ -19,6 +19,7 @@ O OPNsense continua fazendo o que já faz bem: firewall, NAT, VPN, roteamento e 
 - **Domínios virtuais.** Separa redes, setores ou clientes no mesmo equipamento.
 - **Antimalware de rede.** Captura arquivos no tráfego, analisa, consulta o ClamAV e bloqueia o que já foi reconhecido.
 - **Dados pessoais.** Avisa ou bloqueia CPF, CNPJ e cartão saindo sem criptografia, conferindo os dígitos para evitar alarme falso.
+- **Gerenciamento.** Serviços, administradores, cópia da configuração, atualizações e reinício em uma tela só, que também funciona no celular.
 - **Listas de ameaças**, **nota de segurança** com o que corrigir primeiro e **relatório** pronto para imprimir.
 
 ### O que é diferente
@@ -35,6 +36,7 @@ WAF, proxy com inspeção de HTTPS, antispam, SD-WAN e outros vêm de módulos o
 |---|---|
 | ![Incidente com as etapas do ataque e o que fazer](docs/telas/incidente.jpg) | ![Ensaio mostrando quem seria afetado pelo bloqueio do TikTok](docs/telas/ensaio.jpg) |
 | ![Domínios virtuais](docs/telas/dominios.jpg) | ![Relatório de segurança da rede](docs/telas/relatorio.jpg) |
+| ![Gerenciamento, com serviços, administradores e cópias](docs/telas/gerenciamento.jpg) | <img src="docs/telas/celular.jpg" alt="Central no celular" width="260"> |
 
 Os dados das telas são de ataques simulados no laboratório.
 
