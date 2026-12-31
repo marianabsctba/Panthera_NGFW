@@ -436,6 +436,65 @@ $(function () {
         setTimeout(olhar, 2000);
     }
 
+    // Gerenciamento: usa as APIs do próprio OPNsense, que conferem a permissão de cada conta
+
+    paginas.gerenciamento = () => {
+        const nucleo = (caminho) => $.ajax({ url: '/api/' + caminho, dataType: 'json', cache: false }).then((r) => r, () => $.Deferred().resolve(null));
+        $.when(nucleo('diagnostics/system/system_information'), nucleo('diagnostics/system/system_time'), nucleo('diagnostics/system/system_resources'), nucleo('diagnostics/system/system_disk'),
+            nucleo('core/service/search'), nucleo('panthera/central/administradores'), nucleo('core/backup/backups/this')).done((info, tempo, recursos, disco, servicos, admins, copias) => {
+            const semAcesso = 'Sua conta não tem permissão para ver isto.';
+            const mem = recursos && recursos.memory ? Math.round(100 * recursos.memory.used / recursos.memory.total) : null;
+            const raizDisco = ((disco || {}).devices || []).find((d) => d.mountpoint === '/');
+            const lista = ((servicos || {}).rows || []).sort((a, b) => a.running - b.running || a.description.localeCompare(b.description));
+            const parados = lista.filter((s) => !s.running).length;
+            const numero = (rotulo, valor, nota, destino) => `<a class="content-box" href="${destino}"><span>${rotulo}</span><b>${esc(valor)}</b><em>${esc(nota)}</em></a>`;
+            raiz.empty().append(`<div class="pn-numeros">
+                ${numero('Memória em uso', mem === null ? '-' : mem + '%', recursos ? bytes(recursos.memory.used) + ' de ' + bytes(recursos.memory.total) : semAcesso, '/ui/diagnostics/systemhealth')}
+                ${numero('Disco em uso', raizDisco ? raizDisco.used_pct + '%' : '-', raizDisco ? bytes(raizDisco.available_bytes) + ' livres' : semAcesso, '/ui/diagnostics/systemhealth')}
+                ${numero('Ligado há', tempo ? String(tempo.uptime).replace(/days?/, 'dias').replace(/(:\d\d):\d\d$/, '$1') : '-', tempo ? 'carga ' + tempo.loadavg : semAcesso, '/ui/diagnostics/activity')}
+                ${numero('Serviços parados', servicos ? parados : '-', servicos ? 'de ' + lista.length : semAcesso, '#pn-servicos')}
+            </div><div class="pn-duas"><div class="pn-col-a"></div><div class="pn-col-b"></div></div>`);
+
+            const botao = (s, acao, texto) => `<button class="btn btn-xs btn-default" data-acao="${acao}" data-nome="${esc(s.name)}" data-id="${esc(s.id)}" data-texto="${esc(s.description)}">${texto}</button>`;
+            const quadro = $(painel('Serviços', '')).attr('id', 'pn-servicos').append(tabela([
+                { t: 'Serviço', f: (s) => esc(s.description) },
+                { t: 'Situação', f: (s) => s.running ? '<span class="pn-certo">Rodando</span>' : '<span class="pn-errado">Parado</span>' },
+                { t: '', n: 1, f: (s) => s.locked ? '<span class="pn-fraco">essencial</span>' : s.running ? botao(s, 'restart', 'Reiniciar') + ' ' + botao(s, 'stop', 'Parar') : botao(s, 'start', 'Iniciar') }
+            ], lista, null, servicos ? 'Nenhum serviço encontrado.' : semAcesso));
+            quadro.on('click', '[data-acao]', function () {
+                const b = $(this), d = b.data();
+                const fazer = () => {
+                    b.prop('disabled', true).html('<i class="fa fa-spinner fa-pulse"></i>');
+                    const caminho = [d.acao, d.nome].concat(d.id !== '' && d.id !== d.nome ? [d.id] : []).map(encodeURIComponent).join('/');
+                    $.post('/api/core/service/' + caminho).fail(() => avisar('Não foi possível concluir', 'O firewall recusou o pedido.')).always(() => setTimeout(paginas.gerenciamento, 1500));
+                };
+                if (d.acao === 'start') { fazer(); return; }
+                pedir(`${d.acao === 'stop' ? 'Parar' : 'Reiniciar'} ${d.texto}`, `<p>${d.acao === 'stop' ? 'O que depende deste serviço deixa de funcionar até você iniciar de novo.' : 'O serviço fica fora do ar por alguns segundos.'}</p>`, d.acao === 'stop' ? 'Parar' : 'Reiniciar', fazer);
+            });
+            raiz.find('.pn-col-a').append(quadro);
+
+            const atalho = (texto, destino) => `<a class="btn btn-default" href="${destino}">${texto}</a>`;
+            const cartao = (titulo, corpo, botoes) => $(painel(titulo, '')).append(corpo, `<div class="pn-acoes pn-fim">${botoes}</div>`);
+            const energia = cartao('Sistema', `<p>${info ? info.versions.map(esc).join('<br>') : semAcesso}</p>`, atalho('Atualizações', '/ui/core/firmware#updates')
+                + '<button class="btn btn-default" data-energia="reboot">Reiniciar</button><button class="btn btn-default" data-energia="halt">Desligar</button>');
+            energia.on('click', '[data-energia]', function () {
+                const desligar = $(this).data('energia') === 'halt';
+                pedir(desligar ? 'Desligar o firewall' : 'Reiniciar o firewall', `<p>${desligar ? 'A rede inteira fica sem internet até alguém ligar o equipamento no local.' : 'A rede inteira fica sem internet por alguns minutos.'}</p>`, desligar ? 'Desligar' : 'Reiniciar',
+                    () => $.post('/api/core/system/' + (desligar ? 'halt' : 'reboot')).done(() => raiz.html(vazio(desligar ? 'Desligando.' : 'Reiniciando. Recarregue a página em alguns minutos.')))
+                        .fail(() => avisar('Não foi possível concluir', 'O firewall recusou o pedido.')));
+            });
+            const sim = (v) => v ? '<span class="pn-certo">sim</span>' : '<span class="pn-errado">não</span>';
+            raiz.find('.pn-col-b').append(energia,
+                cartao('Administradores', tabela([{ t: 'Conta', f: (a) => `<b>${esc(a.nome)}</b>${a.ativa ? '' : ' <span class="pn-fraco">desativada</span>'}` }, { t: 'Segundo fator', f: (a) => sim(a.segundo_fator) },
+                    { t: 'Chave SSH', f: (a) => a.chave_ssh ? 'sim' : 'não' }, { t: 'Chaves de API', n: 1, f: (a) => num(a.chaves_api) }], (admins || {}).administradores || [], null, semAcesso),
+                atalho('Contas', '/ui/auth/user') + atalho('Servidores de login', '/system_authservers.php') + atalho('Acesso ao painel', '/system_advanced_admin.php')),
+                cartao('Cópia da configuração', $('<div>').append('<p class="pn-fraco">O arquivo contém senhas e chaves. Guarde em lugar seguro.</p>', tabela([{ t: 'Mudança', f: (c) => ha(c.time) }, { t: 'Quem', f: (c) => esc(String(c.username).replace(/@.*/, '')) }, { t: 'O quê', f: (c) => `<span class="pn-hash">${esc(c.description)}</span>` }],
+                    ((copias || {}).items || []).slice(0, 5), null, copias ? 'Nenhuma cópia local ainda.' : semAcesso)),
+                '<a class="btn btn-primary" href="/api/core/backup/download/this">Baixar cópia</a>' + atalho('Comparar e restaurar', '/ui/core/backup/history/this') + atalho('Cópia automática', '/diag_backup.php')),
+                cartao('Atalhos', '', atalho('Regras', '/ui/firewall/filter') + atalho('Certificados', '/ui/trust/cert') + atalho('Registro do firewall', '/ui/diagnostics/log/core/filter') + atalho('Nota de segurança', '/ui/panthera/postura')));
+        });
+    };
+
     // Ajustes: situação das listas e avisos silenciados
 
     paginas.fontes = () => {

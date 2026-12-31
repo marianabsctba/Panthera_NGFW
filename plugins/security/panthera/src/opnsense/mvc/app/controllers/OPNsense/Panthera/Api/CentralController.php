@@ -9,6 +9,7 @@ namespace OPNsense\Panthera\Api;
 
 use OPNsense\Base\ApiControllerBase;
 use OPNsense\Core\Backend;
+use OPNsense\Core\Config;
 
 class CentralController extends ApiControllerBase
 {
@@ -29,6 +30,23 @@ class CentralController extends ApiControllerBase
     private static function numero($valor)
     {
         return (string)max(0, (int)$valor);
+    }
+
+    /* A API oficial de usuários devolve também o resumo das senhas. A tela só precisa de nome e situação. */
+    public function administradoresAction()
+    {
+        $lista = [];
+        foreach (Config::getInstance()->object()->system->user as $u) {
+            $lista[] = [
+                'nome' => (string)$u->name,
+                'descricao' => (string)$u->descr,
+                'ativa' => !isset($u->disabled) || (string)$u->disabled === '0' || (string)$u->disabled === '',
+                'segundo_fator' => (string)$u->otp_seed !== '',
+                'chave_ssh' => (string)$u->authorizedkeys !== '',
+                'chaves_api' => count(array_filter(preg_split('/[\s,]+/', trim((string)$u->apikeys)))),
+            ];
+        }
+        return ['administradores' => $lista];
     }
 
     public function resumoAction()
