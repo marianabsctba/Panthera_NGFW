@@ -219,21 +219,28 @@ class Detectores:
         serie['b'].append(enviados)
         if len(serie['t']) < self._limite('beacon_contatos'):
             return
-        regular, intervalo = util.regularidade(serie['t'])
-        duracao = max(serie['t']) - min(serie['t'])
-        if intervalo < LIMITES['beacon_intervalo_min'] or duracao < LIMITES['beacon_duracao_min'] / self.fator \
-                or regular < 1 - (1 - LIMITES['beacon_regularidade']) * self.fator:
+        # Olha também só os contatos recentes: um uso normal e antigo do mesmo servidor não pode esconder o ritmo.
+        # Como poucos contatos podem parecer regulares por acaso, essas janelas exigem um ritmo bem mais exato.
+        for quantos, exigido in ((len(serie['t']), LIMITES['beacon_regularidade']), (24, 0.95), (16, 0.97)):
+            tempos = list(serie['t'])[-quantos:]
+            regular, intervalo = util.regularidade(tempos)
+            duracao = max(tempos) - min(tempos)
+            if intervalo >= LIMITES['beacon_intervalo_min'] and duracao >= LIMITES['beacon_duracao_min'] / self.fator \
+                    and regular >= 1 - (1 - exigido) * self.fator:
+                break
+        else:
             return
         nome = self.nomes[destino][0] if destino in self.nomes else ''
         if nome and util.dominio_registrado(nome) in RUIDO_DNS:
             return
         if not self._uma_vez(('bc', origem, destino, porta), t, 6 * 3600):
             return
-        meio = util.mediana(serie['b'])
-        constante = meio > 0 and util.mediana([abs(b - meio) for b in serie['b']]) / meio < 0.05
+        volumes = list(serie['b'])[-quantos:]
+        meio = util.mediana(volumes)
+        constante = meio > 0 and util.mediana([abs(b - meio) for b in volumes]) / meio < 0.05
         yield sinal('beacon', origem, nome or destino, 0.55 if constante else 0.4,
                     'Contato com %s a cada %s, %d vezes%s' % (
-                        nome or destino, util.duracao(intervalo), len(serie['t']),
+                        nome or destino, util.duracao(intervalo), len(tempos),
                         ', sempre com o mesmo tamanho' if constante else ''),
                     destino=destino, porta=porta, intervalo=round(intervalo, 1), regularidade=round(regular, 2))
 

@@ -95,6 +95,14 @@ class Deteccao(unittest.TestCase):
             ev.append(fluxo(t, FORA, ida=random.randint(400, 9000)))
         self.assertEqual(rodar(novo(), ev), [])
 
+    def test_beacon_depois_de_uso_normal(self):
+        t, ev = T0, []
+        for _ in range(30):
+            t += random.expovariate(1 / 40)
+            ev.append(fluxo(t, FORA, ida=random.randint(400, 9000)))
+        ev += [fluxo(t + 40 + i * 25, FORA, ida=331) for i in range(16)]
+        self.assertEqual(tipos(rodar(novo(), ev)), ['beacon'])
+
     def test_varredura_de_portas(self):
         self.assertEqual(tipos(rodar(novo(), [fluxo(T0 + i * .1, SERVIDOR, porta=1 + i, volta=60, pacotes=1) for i in range(100)])), ['varredura_portas'])
 

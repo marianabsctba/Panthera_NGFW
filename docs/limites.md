@@ -32,6 +32,6 @@ Separam interfaces, tráfego, acesso à internet e regras de aplicativos. **Não
 
 ## O que já foi testado
 
-Em máquina virtual com OPNsense 26.7, com ataques simulados pelo laboratório: varredura de portas, força bruta, movimento lateral, túnel por DNS, domínios sorteados, envio anormal de dados, isca, arquivo EICAR, CPF sem criptografia, bloqueio de aplicativo por domínio virtual, isolamento entre domínios, quarentena manual e automática, e WAF contra SQL injection e XSS.
+Em máquina virtual com OPNsense 26.7, com ataques simulados pelo laboratório: varredura de portas, força bruta, movimento lateral, túnel por DNS, domínios sorteados, envio anormal de dados, contato periódico com servidor de comando, isca, arquivo EICAR, CPF sem criptografia, bloqueio de aplicativo por domínio virtual, isolamento entre domínios, quarentena manual e automática, e WAF contra SQL injection e XSS.
 
 Ainda **sem** teste: rede de produção, equipamento físico, alta disponibilidade, inspeção de HTTPS pelo Squid, gateway de e-mail, CAPE e desempenho com tráfego real de muitos usuários.
