@@ -408,7 +408,7 @@ $(function () {
             descer();
             mandar('perguntar', { pergunta: texto }).done((r) => {
                 espera.empty().append($('<p>').text(r.texto || r.mensagem));
-                if (r.modelo) { espera.append($('<p class="pn-fraco">').text(`Resposta do modelo ${r.modelo}. Confira antes de agir.`)); }
+                if (r.modelo) { espera.append($('<p class="pn-fraco">').text(`Resposta do modelo ${r.modelo}. Ele pode inventar fatos: confira antes de usar.`)); }
                 if (r.linhas && r.linhas.length) { espera.append(tabela(r.colunas.map((t, i) => ({ t: t, f: (l) => esc(l[i]) })), r.linhas, null, '')); }
                 const botoes = $('<div class="pn-acoes pn-fim">');
                 (r.acoes || []).forEach((a) => botoes.append(acao(a)));
@@ -438,10 +438,10 @@ $(function () {
             const bons = lista.filter((f) => f.ok), graves = bons.reduce((s, f) => s + f.graves, 0);
             const cartao = (rotulo, valor, nota) => `<div class="content-box"><span>${rotulo}</span><b>${valor}</b><em>${nota}</em></div>`;
             raiz.html(`<div class="pn-numeros">${cartao('Firewalls', num(lista.length), `${num(bons.length)} respondendo`)}${cartao('Incidentes abertos', num(bons.reduce((s, f) => s + f.abertos, 0)), `${num(graves)} graves`)}
-                ${cartao('Menor nota', bons.length ? num(Math.min(...bons.map((f) => f.nota))) : '-', 'de 100')}${cartao('Sem proteção', num(bons.filter((f) => !f.ligado || !f.rodando).length), 'motor desligado ou parado')}</div>`);
+                ${cartao('Menor nota', bons.length ? num(Math.min(...bons.map((f) => f.nota))) : '-', 'de 100')}${cartao('Sem proteção', num(bons.filter((f) => !f.ligado || !f.rodando || !f.inspecao).length), 'motor ou inspeção parados')}</div>`);
             raiz.append($(painel('Situação', '')).append(tabela([
                 { t: 'Firewall', f: (f) => `<b>${esc(f.nome)}</b><br><span class="pn-fraco">${esc(f.ok ? f.versao : f.url)}</span>` },
-                { t: 'Estado', f: (f) => !f.ok ? `<span class="pn-errado">${esc(f.mensagem)}</span>${f.visto ? `<br><span class="pn-fraco">visto ${ha(f.visto)}</span>` : ''}` : f.ligado && f.rodando ? '<span class="pn-certo">Protegendo</span>' : '<span class="pn-errado">Desligado</span>' },
+                { t: 'Estado', f: (f) => !f.ok ? `<span class="pn-errado">${esc(f.mensagem)}</span>${f.visto ? `<br><span class="pn-fraco">visto ${ha(f.visto)}</span>` : ''}` : f.ligado && f.rodando && !f.inspecao ? '<span class="pn-errado">Inspeção parada</span>' : f.ligado && f.rodando ? '<span class="pn-certo">Protegendo</span>' : '<span class="pn-errado">Desligado</span>' },
                 { t: 'Nota', n: 1, f: (f) => f.ok ? `${num(f.nota)} ${esc(f.conceito)}` : '' }, { t: 'Abertos', n: 1, f: (f) => f.ok ? num(f.abertos) : '' }, { t: 'Graves', n: 1, f: (f) => f.ok ? num(f.graves) : '' },
                 { t: '', f: (f) => `<a class="btn btn-xs btn-default" target="_blank" rel="noopener noreferrer" href="${/^https:/.test(f.url) ? esc(f.url.replace(/\/$/, '')) : '#'}/ui/panthera/">Abrir</a>` }
             ], lista, null, '')));
@@ -613,6 +613,18 @@ $(function () {
             lugar.find('[data-reativar]').on('click', function () { mandar('reativar/' + $(this).data('reativar')).done(silencios); });
         });
         silencios();
+        const avisos = () => ler('avisos').done((r) => {
+            const nome = { email: 'E-mail', webhook: 'Webhook' };
+            const lugar = $('#pn-avisos').html('<h2>Últimos envios</h2>').append(tabela([{ t: 'Quando', f: (a) => data(a.quando) }, { t: 'Por', f: (a) => nome[a.canal] || '' }, { t: 'Assunto', f: (a) => esc(a.assunto) },
+                { t: 'Situação', f: (a) => a.enviado ? '<span class="pn-certo">enviado</span>' : `<span class="pn-errado">${a.tentativas >= 6 ? 'não enviado' : 'na fila'}</span> ${esc(a.erro)}` }], r.avisos || [], null, 'Nenhum aviso enviado ainda.'),
+                $('<button class="btn btn-default" type="button">').text('Enviar teste').on('click', function () {
+                    const b = $(this).prop('disabled', true).html('<i class="fa fa-spinner fa-pulse"></i> Enviando');
+                    mandar('testar_avisos').done((x) => avisar('Teste de aviso', x.ok ? x.resultados.map((c) => `${nome[c.canal]}: ${c.mensagem}`).join(' ') : x.mensagem, x.ok && x.resultados.every((c) => c.ok) ? BootstrapDialog.TYPE_PRIMARY : undefined))
+                        .fail(() => avisar('Teste de aviso', 'O motor não respondeu.')).always(() => b.prop('disabled', false).text('Enviar teste'));
+                }));
+            lugar.find('button').before('<p class="pn-fraco">O teste usa o que já foi aplicado.</p>');
+        });
+        avisos();
         const limpeza = () => ler('limpeza').done((r) => {
             const passo = (certo, texto, extra = '') => `<li><i class="fa ${certo ? 'fa-check pn-certo' : 'fa-times pn-errado'}" aria-label="${certo ? 'Certo' : 'Falta'}"></i> ${texto} ${certo ? '' : extra}</li>`;
             const lugar = $('#pn-limpeza').html(`<h2>${r.instalado && r.proxy && r.servico && r.ligado_no_proxy && r.https ? 'Tudo pronto' : 'O que falta para funcionar'}</h2><ul class="pn-lista pn-passos">

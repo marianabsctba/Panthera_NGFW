@@ -33,6 +33,8 @@ def protegido(ip, cfg):
         return 'Endereço inválido para bloqueio.'
     if ip in cfg.enderecos_proprios():
         return 'Esse endereço é do próprio firewall.'
+    if ip in cfg.enderecos_do_par:
+        return 'Esse endereço é do outro firewall do par.'
     if util.em_redes(ip, util.ler_redes(cfg.excecoes)):
         return 'Esse endereço está na lista de exceções.'
     return None
@@ -42,6 +44,12 @@ def ativas(db, tipo=None):
     return linhas(db, 'SELECT * FROM acao WHERE desfeita IS NULL AND (expira IS NULL OR expira > ?)'
                       + (' AND tipo = ?' if tipo else '') + ' ORDER BY id DESC',
                   (time.time(), tipo) if tipo else (time.time(),))
+
+
+def _instante(db, tipo, ip):
+    """Uma decisão tomada aqui vale mais que todas as já conhecidas, mesmo que o relógio do outro firewall do par esteja adiantado."""
+    ultima = db.execute('SELECT max(max(quando, coalesce(desfeita, 0))) FROM acao WHERE tipo = ? AND alvo = ?', (tipo, ip)).fetchone()[0]
+    return max(time.time(), (ultima or 0) + 0.001)
 
 
 def aplicar(db, cfg, tipo, ip, motivo, autor, minutos=None):
@@ -59,10 +67,10 @@ def aplicar(db, cfg, tipo, ip, motivo, autor, minutos=None):
         return {'ok': True, 'mensagem': 'Já estava ativo.', 'repetida': True}
     expira = time.time() + minutos * 60 if minutos else None
     db.execute('INSERT INTO acao (quando, tipo, alvo, motivo, autor, expira) VALUES (?, ?, ?, ?, ?, ?)',
-               (time.time(), tipo, ip, motivo[:300], autor[:80], expira))
+               (_instante(db, tipo, ip), tipo, ip, motivo[:300], autor[:80], expira))
     db.commit()
     if not sincronizar(db, tipo):
-        db.execute('UPDATE acao SET desfeita = ? WHERE tipo = ? AND alvo = ? AND desfeita IS NULL', (time.time(), tipo, ip))
+        db.execute('UPDATE acao SET desfeita = ? WHERE tipo = ? AND alvo = ? AND desfeita IS NULL', (_instante(db, tipo, ip), tipo, ip))
         db.commit()
         return {'ok': False, 'mensagem': 'O firewall recusou a mudança. Confira se as regras do Panthera estão carregadas.'}
     derrubar_conexoes(ip)
@@ -73,7 +81,7 @@ def desfazer(db, numero):
     acao = db.execute('SELECT * FROM acao WHERE id = ? AND desfeita IS NULL', (numero,)).fetchone()
     if acao is None:
         return {'ok': False, 'mensagem': 'Ação não encontrada ou já desfeita.'}
-    db.execute('UPDATE acao SET desfeita = ? WHERE id = ?', (time.time(), numero))
+    db.execute('UPDATE acao SET desfeita = ? WHERE id = ?', (_instante(db, acao['tipo'], acao['alvo']), numero))
     db.commit()
     return {'ok': sincronizar(db, acao['tipo']), 'mensagem': 'Desfeito.'}
 

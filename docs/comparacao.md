@@ -19,7 +19,7 @@ A coluna dos fabricantes vem da documentação pública deles em dezembro de 202
 | SD-WAN | OPNsense, básico: vários links com troca automática | Os quatro, mais completo |
 | Roteamento dinâmico | Módulo FRRouting | Os quatro |
 | Controle de banda | OPNsense | Os quatro |
-| Alta disponibilidade | OPNsense | Os quatro |
+| Alta disponibilidade | OPNsense; o Panthera leva bloqueios e quarentenas para o outro firewall | Os quatro |
 | Domínios virtuais | Panthera: tráfego, internet e aplicativos | FortiGate, Palo Alto e Check Point. Não encontrei no Sophos |
 | Portal de visitantes | OPNsense | Os quatro |
 | Controle de Wi-Fi e switches do fabricante | Não tem | Varia por fabricante |
@@ -30,17 +30,20 @@ A coluna dos fabricantes vem da documentação pública deles em dezembro de 202
 |---|---|---|
 | IPS | OPNsense, com Suricata e assinaturas abertas | Os quatro, com assinaturas próprias |
 | Antimalware | Panthera e módulo ClamAV | Os quatro |
-| Sandbox | Panthera, para scripts. Programas só com um servidor CAPE seu, sem teste real | Não verifiquei a fundo |
+| Sandbox | Panthera, para scripts. Programas só com um servidor CAPE seu | Os quatro, em nuvem ou aparelho do fabricante |
 | Listas externas de ameaças | Panthera | Os quatro |
 | Reputação colaborativa | Módulo CrowdSec | Não verifiquei |
 | Proteção contra negação de serviço | OPNsense, básico | Os quatro |
-| Documentos reconstruídos sem conteúdo ativo (CDR) | Panthera, com o módulo Squid | FortiGate e Check Point |
+| Documentos reconstruídos sem conteúdo ativo (CDR) | Panthera, com o módulo Squid | FortiGate e Check Point, também em e-mail |
+| Senha da empresa digitada em site falso | Não tem | FortiGate e Palo Alto; Check Point em parte |
 
 ## Aplicativos e conteúdo
 
 | Recurso | Panthera NGFW | Nos fabricantes |
 |---|---|---|
 | Controle de aplicativos | Panthera, 163 aplicativos | Os quatro, com catálogos maiores |
+| Regra por usuário ou grupo | Panthera, com quem entrou pelo portal ou pela VPN | Os quatro, também com o login do Windows |
+| Regra por dia e horário | Panthera e OPNsense | Os quatro |
 | Controle de IA generativa | Panthera, por aplicativo | Os quatro, alguns olhando o conteúdo |
 | Filtro de sites | OPNsense, por DNS, e módulo Squid | Os quatro |
 | Inspeção de HTTPS | Módulo Squid | Os quatro |
@@ -58,7 +61,7 @@ A coluna dos fabricantes vem da documentação pública deles em dezembro de 202
 | Incidente contado em ordem, com o que fazer | Panthera | Não verifiquei |
 | Quarentena automática | Panthera | Não verifiquei |
 | Acesso por risco do dispositivo | Panthera | Em geral, no produto de ZTNA do fabricante |
-| Ensaio de bloqueio no tráfego real | Panthera | Não verifiquei |
+| Ensaio de bloqueio no tráfego real | Panthera | Não encontrei na documentação que li |
 
 ## Gestão
 
@@ -67,6 +70,8 @@ A coluna dos fabricantes vem da documentação pública deles em dezembro de 202
 | Serviços, contas, cópias e atualizações em uma tela | Panthera, com as APIs do OPNsense | Os quatro |
 | API e perfis de administrador | OPNsense | Os quatro |
 | Envio de registros para SIEM | OPNsense e módulo Wazuh | Os quatro |
+| Avisos por e-mail | Panthera, e também por webhook | Os quatro |
+| Relatório agendado por e-mail | Panthera | Sophos, Palo Alto e Check Point |
 | Nota de segurança | Panthera, com referência a CIS e ISO 27001 | Alguns |
 | Regras sem uso | Panthera, depois de 30 dias de medição | Alguns |
 | Relatório para imprimir | Panthera, sem envio agendado | Alguns, com envio agendado |

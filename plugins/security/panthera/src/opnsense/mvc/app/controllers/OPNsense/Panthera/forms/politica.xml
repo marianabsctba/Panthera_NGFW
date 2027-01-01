@@ -41,4 +41,32 @@
         <style>tokenize</style>
         <allownew>true</allownew>
     </field>
+    <field>
+        <id>politica.usuarios</id>
+        <label>Usuários ou grupos</label>
+        <type>select_multiple</type>
+        <help>Vale enquanto a pessoa estiver conectada pelo portal, pela OpenVPN ou pelo WireGuard. Grupos são os do próprio firewall.</help>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+    </field>
+    <field>
+        <id>politica.dias</id>
+        <label>Dias</label>
+        <type>select_multiple</type>
+        <help>Vazio vale para todos.</help>
+    </field>
+    <field>
+        <id>politica.inicio</id>
+        <label>Das</label>
+        <type>text</type>
+        <hint>08:00</hint>
+        <help>Vazio vale o dia inteiro.</help>
+    </field>
+    <field>
+        <id>politica.fim</id>
+        <label>Até</label>
+        <type>text</type>
+        <hint>18:00</hint>
+        <help>Se for menor que o início, o período vai até o dia seguinte.</help>
+    </field>
 </form>

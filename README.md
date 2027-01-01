@@ -8,14 +8,14 @@ Transforma o OPNsense em um firewall de nova geração completo, em português, 
 
 O OPNsense continua fazendo o que já faz bem: firewall, NAT, VPN, roteamento e alta disponibilidade. O Panthera é um plugin que acrescenta o que falta, sem alterar nenhum arquivo do sistema. Dá para instalar em um OPNsense que já está em uso e remover depois.
 
-**Estado:** primeira versão, testada em máquina virtual com OPNsense 26.7. Ainda não rodou em rede de produção.
+**Estado:** versão 1.1, testada em máquina virtual com OPNsense 26.7. Ainda não rodou em rede de produção.
 
 ## O que o Panthera acrescenta
 
 - **NDR.** Aprende o normal de cada dispositivo e detecta varredura, força bruta, movimento lateral, contato periódico com servidor de comando, túnel por DNS, domínios sorteados e envio anormal de dados.
 - **Incidentes que contam a história.** Os sinais de um dispositivo viram um incidente só, em ordem, com risco de 0 a 100, etapa do ataque e o que fazer.
 - **Quarentena.** Isola com um clique, ou sozinho no modo Conter. Vence no prazo e pode ser desfeita.
-- **Controle de aplicativos.** 163 aplicativos em 18 categorias, incluindo bancos, apostas e IA generativa, com regra por rede ou por domínio virtual.
+- **Controle de aplicativos.** 163 aplicativos em 18 categorias, incluindo bancos, apostas e IA generativa, com regra por rede, domínio virtual, usuário, grupo, dia e horário.
 - **Domínios virtuais.** Separa redes, setores ou clientes no mesmo equipamento.
 - **Antimalware de rede.** Captura arquivos no tráfego, analisa, consulta o ClamAV e bloqueia o que já foi reconhecido.
 - **Limpeza de documentos.** Tira macros, scripts e arquivos escondidos de PDF e Office baixados pelo proxy, e entrega o documento limpo.
@@ -25,6 +25,8 @@ O OPNsense continua fazendo o que já faz bem: firewall, NAT, VPN, roteamento e 
 - **Gerenciamento.** Serviços, administradores, cópia da configuração, atualizações e reinício em uma tela só, que também funciona no celular.
 - **Gestão central.** Acompanha vários firewalls, bloqueia um endereço em todos e copia regras entre eles.
 - **Assistente.** Responde perguntas em português sobre a sua rede. Só age depois do seu clique.
+- **Avisos.** Manda e-mail ou webhook quando um incidente passa do risco que você escolher, e quando a própria inspeção para. Também envia o relatório por dia, semana ou mês.
+- **Alta disponibilidade.** Um bloqueio ou uma quarentena vale nos dois firewalls do par e continua valendo na troca.
 - **Listas de ameaças**, **nota de segurança** com o que corrigir primeiro e **relatório** pronto para imprimir.
 
 ### O que é diferente

@@ -1,9 +1,14 @@
 """Lê a configuração direto do config.xml, com o mesmo padrão do modelo da tela."""
 import ipaddress
 import os
+import time
 import xml.etree.ElementTree as ET
+from urllib.parse import urlsplit
 
 CAMINHO = os.environ.get('PANTHERA_CONFIG', '/conf/config.xml')
+
+
+DIAS = ('seg', 'ter', 'qua', 'qui', 'sex', 'sab', 'dom')
 
 
 def _lista(texto):
@@ -47,7 +52,21 @@ class Config:
         self.modelo_chave = self._texto('assistente/chave')
         self.frota = [{**self._item(f), 'uuid': f.get('uuid', '')} for f in self.no.findall('frota/firewall') if f.findtext('ligado') == '1']
 
+        self.avisos = self._sim('avisos/ligado')
+        self.aviso_risco = self._numero('avisos/risco', 50)
+        self.aviso_email = _lista(self._texto('avisos/email'))
+        self.aviso_servidor = self._texto('avisos/servidor')
+        self.aviso_porta = self._numero('avisos/porta', 587)
+        self.aviso_seguranca = self._texto('avisos/seguranca', 'starttls')
+        self.aviso_usuario = self._texto('avisos/usuario')
+        self.aviso_senha = self._texto('avisos/senha')
+        self.aviso_remetente = self._texto('avisos/remetente')
+        self.aviso_webhook = self._texto('avisos/webhook')
+        self.aviso_relatorio = self._texto('avisos/relatorio', 'nunca')
+        self.sessoes = {}  # usuário -> endereços em uso agora; quem preenche é o motor
+
         self.miragem = self._sim('miragem/ligado')
+        self.enderecos_do_par = {e for e in (self._host(self.xml.findtext('hasync/synchronizetoip')), (self.xml.findtext('hasync/pfsyncpeerip') or '').strip()) if e}
         self.miragem_portas = [int(p) for p in _lista(self._texto('miragem/portas', '23,445,1433,3389,5900'))
                                if p.isdigit() and 0 < int(p) < 65536]
         self.miragem_enderecos = _lista(self._texto('miragem/enderecos'))
@@ -57,6 +76,14 @@ class Config:
         self.fontes = [self._item(f) for f in self.no.findall('inteligencia/fontes/fonte')]
         self.dominios = [self._dominio(d) for d in self.no.findall('dominios/dominio') if d.findtext('ligado') == '1']
         self.politicas = [self._item(p) for p in self.no.findall('aplicativos/politica')]
+
+    @staticmethod
+    def _host(endereco):
+        endereco = (endereco or '').strip()
+        try:
+            return (urlsplit(endereco).hostname or '') if '://' in endereco else endereco
+        except ValueError:
+            return ''
 
     @staticmethod
     def _item(no):
@@ -79,7 +106,39 @@ class Config:
         return next((d['nome'] for d in self.dominios for r in d['redes'] if alvo in ipaddress.ip_network(r)), '')
 
     def redes_da_politica(self, politica):
-        """Redes em que a regra vale. Lista vazia: todas. None: a regra aponta para um domínio que não dá para aplicar."""
+        """Redes em que a regra vale agora. Lista vazia: todas. None: fora do horário, sem usuário conectado ou domínio que não dá para aplicar."""
+        if not self.no_horario(politica):
+            return None
+        redes, pessoas = self._redes_fixas(politica), _lista(politica.get('usuarios'))
+        if not pessoas or redes is None:
+            return redes
+        ips = sorted(self.enderecos_de(pessoas))
+        if redes:
+            dentro = [ipaddress.ip_network(r, strict=False) for r in redes]
+            ips = [i for i in ips if any(ipaddress.ip_address(i) in r for r in dentro)]
+        return ips or None
+
+    def no_horario(self, politica, agora=None):
+        """O período que atravessa a meia-noite pertence ao dia em que começa."""
+        t = time.localtime(agora)
+        dias = _lista(politica.get('dias'))
+        inicio, fim = politica.get('inicio') or '00:00', politica.get('fim') or '24:00'
+        hora, hoje = '%02d:%02d' % (t.tm_hour, t.tm_min), t.tm_wday
+        vale = lambda d: not dias or DIAS[d] in dias  # noqa: E731
+        if inicio < fim:
+            return vale(hoje) and inicio <= hora < fim
+        return vale(hoje) and hora >= inicio or vale((hoje - 1) % 7) and hora < fim
+
+    def enderecos_de(self, pessoas):
+        """Endereços em uso agora por estes usuários ou pelos membros destes grupos locais."""
+        procurados = {p.lower() for p in pessoas}
+        nomes = {u.findtext('uid'): (u.findtext('name') or '').lower() for u in self.xml.findall('system/user')}
+        for g in self.xml.findall('system/group'):
+            if (g.findtext('name') or '').lower() in procurados:
+                procurados |= {nomes[m] for no in g.findall('member') for m in _lista(no.text) if m in nomes}
+        return {ip for usuario, ips in self.sessoes.items() if usuario.lower() in procurados for ip in ips}
+
+    def _redes_fixas(self, politica):
         origens = _lista(politica.get('origens'))
         if not politica.get('dominio'):
             return origens

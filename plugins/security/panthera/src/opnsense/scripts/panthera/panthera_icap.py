@@ -16,7 +16,7 @@ import zlib
 from urllib.parse import unquote, urlsplit
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib import cdr, malware  # noqa: E402
+from lib import cape, cdr, malware  # noqa: E402
 from lib.config import Config  # noqa: E402
 
 ENTRADA = '/var/db/panthera_entrada'  # fora da pasta do motor, que este processo não pode abrir
@@ -80,6 +80,9 @@ def decidir(cfg, cabecalho, endereco, corpo, cliente):
         cabecalho = '\r\n'.join(limpo + ['Content-Length: %d' % len(novo), 'X-Panthera: documento limpo']) + '\r\n\r\n'
         # Documento limpo é entregue sem a parte perigosa, então deixa de ser ameaça para quem recebeu.
         return cabecalho, novo, {**registro, 'veredito': 'desarmado', 'motivo': '; '.join(filter(None, [motivo, texto]))}
+    if cfg.malware and cfg.cape_url and cape.interessa(dados, nome, veredito):
+        tentar(guardar, registro['sha256'], dados, 'programa')
+        registro['cape'] = True
     return cabecalho, corpo, {**registro, 'veredito': veredito, 'motivo': motivo or 'sem ameaça conhecida'}
 
 
@@ -91,11 +94,14 @@ def tentar(f, *args):
         syslog.syslog(syslog.LOG_ERR, 'limpeza: resultado não gravado: %s' % erro)
 
 
-def guardar(sha, dados):
-    """Deixa uma cópia para o pantherad levar para a área restrita."""
+def guardar(sha, dados, fim='retido'):
+    """Deixa uma cópia para o pantherad: 'retido' vai para a área restrita, 'programa' vai para a CAPE."""
     os.makedirs(ENTRADA, mode=0o700, exist_ok=True)
-    with open(os.path.join(ENTRADA, sha + '.retido'), 'wb') as f:
+    if fim == 'programa' and sum(n.endswith('.programa') for n in os.listdir(ENTRADA)) >= 50:
+        return  # a CAPE não está dando conta: melhor pular do que encher o disco
+    with open(os.path.join(ENTRADA, sha + '.tmp'), 'wb') as f:
         f.write(dados)
+    os.rename(os.path.join(ENTRADA, sha + '.tmp'), os.path.join(ENTRADA, sha + '.' + fim))
 
 
 def avisar(registro):

@@ -1,8 +1,10 @@
 """Gera as regras do Suricata para controle de aplicativos, proteção de dados e detecções próprias."""
 import json
 import os
+import time
 
 from . import malware, util
+from .banco import linhas
 
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DESTINO = '/usr/local/etc/suricata/rules/panthera.rules'
@@ -120,3 +122,18 @@ def gerar(cfg):
     if cfg.ligado:
         corpo += proprias(cfg) + de_dados(cfg) + de_aplicativos(cfg.politicas, cfg.redes_da_politica)
     return '\n'.join(corpo) + '\n'
+
+
+def aplicativos_vistos(db, horas):
+    dominios = {d: a for a in catalogo()['aplicativos'] for d in a['dominios']}
+    vistos = {}
+    for l in linhas(db, 'SELECT nome, origem, sum(vezes) AS n FROM nome WHERE hora > ? GROUP BY nome, origem', (int(time.time() // 3600) - horas,)):
+        partes = l['nome'].split('.')
+        app = next((dominios[c] for c in ('.'.join(partes[i:]) for i in range(len(partes) - 1)) if c in dominios), None)
+        if app:
+            v = vistos.setdefault(app['id'], {'id': app['id'], 'nome': app['nome'], 'categoria': app['categoria'], 'vezes': 0, 'origens': set()})
+            v['vezes'] += l['n']
+            v['origens'].add(l['origem'])
+    for v in vistos.values():
+        v['dispositivos'] = len(v.pop('origens'))
+    return sorted(vistos.values(), key=lambda v: -v['vezes'])

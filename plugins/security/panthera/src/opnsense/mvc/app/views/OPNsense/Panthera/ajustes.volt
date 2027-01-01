@@ -7,6 +7,7 @@
     <li><a data-toggle="tab" href="#limpeza">Limpeza de documentos</a></li>
     <li><a data-toggle="tab" href="#dlp">Dados pessoais</a></li>
     <li><a data-toggle="tab" href="#inteligencia">Listas de ameaças</a></li>
+    <li><a data-toggle="tab" href="#avisos">Avisos e relatório</a></li>
     <li><a data-toggle="tab" href="#assistente">Assistente</a></li>
     <li><a data-toggle="tab" href="#silencios">Avisos silenciados</a></li>
 </ul>
@@ -24,6 +25,10 @@
         {{ partial('layout_partials/base_bootgrid_table', gradeFonte) }}
         <div id="panthera" class="pn pn-dentro" data-pagina="fontes"></div>
     </div>
+    <div id="avisos" class="tab-pane fade in">
+        {{ partial('layout_partials/base_form', ['fields': form_avisos, 'id': 'frm_avisos']) }}
+        <div class="pn pn-dentro" id="pn-avisos"></div>
+    </div>
     <div id="assistente" class="tab-pane fade in">{{ partial('layout_partials/base_form', ['fields': form_assistente, 'id': 'frm_assistente']) }}</div>
     <div id="silencios" class="tab-pane fade in"><div class="pn pn-dentro" id="pn-silencios"></div></div>
 </div>
@@ -31,7 +36,7 @@
 {{ partial('layout_partials/base_dialog', ['fields': formFonte, 'id': gradeFonte['edit_dialog_id'], 'label': 'Lista de ameaças']) }}
 <script>
 $(function () {
-    const partes = ['geral', 'miragem', 'malware', 'limpeza', 'dlp', 'inteligencia', 'assistente'];
+    const partes = ['geral', 'miragem', 'malware', 'limpeza', 'dlp', 'inteligencia', 'avisos', 'assistente'];
     const mapa = {};
     partes.forEach(function (p) { mapa['frm_' + p] = '/api/panthera/ajustes/get'; });
     mapDataToFormUI(mapa).done(function () {

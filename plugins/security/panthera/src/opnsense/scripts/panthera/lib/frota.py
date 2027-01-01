@@ -90,7 +90,7 @@ def _olhar(f):
     except Falha as e:
         return {**saida, 'mensagem': str(e)}
     abertos = inc.get('incidentes') or []
-    return {**saida, 'ok': True, 'ligado': bool(r.get('ligado')), 'rodando': bool(r.get('rodando')), 'versao': str((info.get('versions') or [''])[0])[:80], 'nota': nota.get('nota'), 'conceito': str(nota.get('conceito', ''))[:4],
+    return {**saida, 'ok': True, 'ligado': bool(r.get('ligado')), 'rodando': bool(r.get('rodando')), 'inspecao': r.get('suricata') is not False, 'versao': str((info.get('versions') or [''])[0])[:80], 'nota': nota.get('nota'), 'conceito': str(nota.get('conceito', ''))[:4],
             'abertos': len(abertos), 'graves': sum(1 for i in abertos if (i.get('risco') or 0) >= 50),
             'incidentes': [{k: i.get(k) for k in ('id', 'ip', 'nome', 'titulo', 'risco', 'atualizado')} for i in abertos[:20]]}
 
@@ -123,12 +123,18 @@ def bloquear(cfg, ip, minutos, motivo):
     return _em_todos(cfg, lambda f: _resultado(f, fazer))
 
 
+LIMITES = ('usuarios', 'dias', 'inicio', 'fim')
+
+
 def enviar_regras(cfg, escolhidos):
     """Copia as regras de aplicativos e as listas de ameaças daqui para os outros. O que existe lá com o mesmo nome é trocado; o resto fica como está."""
-    politicas = [{k: p.get(k, '') for k in ('ligada', 'nome', 'aplicativos', 'origens', 'acao')} for p in cfg.politicas if not p.get('dominio')]
+    politicas = [{k: p.get(k, '') for k in ('ligada', 'nome', 'aplicativos', 'origens', 'acao', *LIMITES)} for p in cfg.politicas if not p.get('dominio')]
     fontes = [{k: p.get(k, '') for k in ('ligada', 'nome', 'tipo', 'url')} for p in cfg.fontes]
 
     def fazer(f):
+        # um Panthera antigo guardaria a regra sem o limite de pessoa e horário, e ela passaria a valer para todos
+        if any(p[k] for p in politicas for k in LIMITES) and 'usuarios' not in (pedir(f, 'panthera/ajustes/get_politica', {}).get('politica') or {}):
+            raise Falha('este firewall tem uma versão do Panthera sem regras por pessoa e horário. Atualize antes de enviar')
         for classe, itens in (('politica', politicas), ('fonte', fontes)):
             la = {r.get('nome'): r.get('uuid') for r in pedir(f, 'panthera/ajustes/search_%s' % classe, {'current': 1, 'rowCount': -1}).get('rows', [])}
             for item in itens:

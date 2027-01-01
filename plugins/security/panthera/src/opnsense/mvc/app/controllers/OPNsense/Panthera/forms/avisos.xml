@@ -1,0 +1,64 @@
+<form>
+    <field>
+        <id>panthera.avisos.ligado</id>
+        <label>Enviar avisos</label>
+        <type>checkbox</type>
+        <help>Um aviso por incidente, e outro se o dispositivo for isolado. No máximo 20 por hora.</help>
+    </field>
+    <field>
+        <id>panthera.avisos.risco</id>
+        <label>A partir do risco</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>panthera.avisos.email</id>
+        <label>Para</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+    </field>
+    <field>
+        <id>panthera.avisos.servidor</id>
+        <label>Servidor de e-mail</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>panthera.avisos.porta</id>
+        <label>Porta</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>panthera.avisos.seguranca</id>
+        <label>Segurança</label>
+        <type>dropdown</type>
+        <help>Sem segurança, a senha passa aberta pela rede.</help>
+    </field>
+    <field>
+        <id>panthera.avisos.usuario</id>
+        <label>Usuário</label>
+        <type>text</type>
+    </field>
+    <field>
+        <id>panthera.avisos.senha</id>
+        <label>Senha</label>
+        <type>password</type>
+    </field>
+    <field>
+        <id>panthera.avisos.remetente</id>
+        <label>Remetente</label>
+        <type>text</type>
+        <help>Vazio usa o primeiro destinatário.</help>
+    </field>
+    <field>
+        <id>panthera.avisos.webhook</id>
+        <label>Webhook</label>
+        <type>text</type>
+        <help>Endereço do Slack, Teams, Discord, Mattermost ou de uma automação sua.</help>
+    </field>
+    <field>
+        <id>panthera.avisos.relatorio</id>
+        <label>Relatório por e-mail</label>
+        <type>dropdown</type>
+        <help>Sai às 7h, no horário do firewall.</help>
+    </field>
+</form>

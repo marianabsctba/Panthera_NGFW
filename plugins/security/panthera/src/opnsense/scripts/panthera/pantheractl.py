@@ -10,9 +10,10 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib import assistente, banco, cdr, correlacao, ensaio, frota, inteligencia, postura, regras, relatorio, resposta  # noqa: E402
+from lib import assistente, avisos, banco, cdr, correlacao, ensaio, frota, ha, inteligencia, postura, regras, relatorio, resposta  # noqa: E402
 from lib.config import Config  # noqa: E402
 from lib.detectores import CATALOGO  # noqa: E402
+from lib.regras import aplicativos_vistos  # noqa: E402
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 PID = '/var/run/pantherad.pid'
@@ -62,21 +63,6 @@ def resumo(db, cfg):
         'maiores': banco.linhas(db, 'SELECT c.origem AS ip, a.nome, a.usuario, sum(c.enviados) AS enviados, sum(c.recebidos) AS recebidos FROM conversa c '
                                     'LEFT JOIN ativo a ON a.ip = c.origem WHERE c.hora > ? GROUP BY c.origem ORDER BY sum(c.enviados + c.recebidos) DESC LIMIT 8', (hora - 24,)),
     }
-
-
-def aplicativos_vistos(db, horas):
-    dominios = {d: a for a in regras.catalogo()['aplicativos'] for d in a['dominios']}
-    vistos = {}
-    for l in banco.linhas(db, 'SELECT nome, origem, sum(vezes) AS n FROM nome WHERE hora > ? GROUP BY nome, origem', (int(time.time() // 3600) - horas,)):
-        partes = l['nome'].split('.')
-        app = next((dominios[c] for c in ('.'.join(partes[i:]) for i in range(len(partes) - 1)) if c in dominios), None)
-        if app:
-            v = vistos.setdefault(app['id'], {'id': app['id'], 'nome': app['nome'], 'categoria': app['categoria'], 'vezes': 0, 'origens': set()})
-            v['vezes'] += l['n']
-            v['origens'].add(l['origem'])
-    for v in vistos.values():
-        v['dispositivos'] = len(v.pop('origens'))
-    return sorted(vistos.values(), key=lambda v: -v['vezes'])
 
 
 def incidentes(db, cfg, estado='aberto'):
@@ -270,7 +256,23 @@ def limpeza(db, cfg):
             'limpos': db.execute("SELECT count(*) FROM arquivo WHERE veredito = 'desarmado'").fetchone()[0]}
 
 
+def avisos_enviados(db, cfg):
+    return {'ok': True, 'canais': avisos.canais(cfg), 'avisos': banco.linhas(db, 'SELECT quando, canal, assunto, enviado, tentativas, erro FROM aviso ORDER BY id DESC LIMIT 15')}
+
+
+def ha_receber(db, cfg, caminho):
+    """O outro firewall do par mandou as decisões dele. Devolve as daqui antes de juntar, para os dois chegarem ao mesmo estado."""
+    if not re.fullmatch(r'/tmp/panthera_[0-9a-f]{32}', caminho):
+        return {'ok': False, 'mensagem': 'Pedido inválido.'}
+    with open(os.open(caminho, os.O_RDONLY | os.O_NOFOLLOW), encoding='utf-8') as f:
+        recebidas = json.load(f)
+    daqui = ha.estado(db) + [{'relogio': time.time()}]
+    ha.juntar(db, cfg, recebidas)
+    return daqui
+
+
 COMANDOS = {
+    'avisos': avisos_enviados, 'testar_avisos': avisos.testar, 'ha_receber': ha_receber,
     'limpar': limpar, 'limpeza': limpeza, 'perguntar': lambda db, cfg, texto: assistente.perguntar(db, cfg, texto), 'frota': frota.situacao,
     'frota_bloquear': lambda db, cfg, ip, minutos, autor: {'ok': True, 'aqui': resposta.aplicar(db, cfg, 'bloqueio', ip, 'Gestão central', autor, int(minutos) or None),
                                                            'resultados': frota.bloquear(cfg, ip, minutos, autor)},

@@ -142,6 +142,16 @@ class CentralController extends ApiControllerBase
         return $this->mudanca('atualizar_fontes', []);
     }
 
+    public function avisosAction()
+    {
+        return $this->motor('avisos');
+    }
+
+    public function testarAvisosAction()
+    {
+        return $this->mudanca('testar_avisos', []);
+    }
+
     public function posturaAction()
     {
         return $this->motor('postura');

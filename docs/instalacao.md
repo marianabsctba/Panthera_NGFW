@@ -3,7 +3,7 @@
 ## Antes de começar
 
 - OPNsense 26.7 atualizado em **Sistema → Firmware**. O instalador de módulos recusa sistemas desatualizados.
-- 4 GB de memória no mínimo. Recomendo 8 GB se for ligar o ClamAV, que sozinho usa mais de 1 GB.
+- 4 GB de memória no mínimo. Use 8 GB se for ligar o ClamAV, que sozinho usa mais de 1 GB: se a memória acabar, o sistema encerra a inspeção de tráfego.
 - Processador com SSSE3, presente em praticamente todo x86 desde 2008. Sem ele, as assinaturas ocupam cerca de quatro vezes mais memória.
 - Placas de rede com suporte a netmap para bloquear ataques. Sem esse suporte, use o modo de detecção.
 - Uma cópia da configuração: **Sistema → Configuração → Cópias**.
@@ -43,6 +43,24 @@ Se você ainda não tinha escolhido assinaturas no OPNsense, a ativação liga u
 4. Em **Ajustes → Geral**, bloqueie o QUIC. Sem isso, o navegador pode desviar do proxy.
 
 Avise as pessoas antes de abrir o HTTPS. Isso permite ver o conteúdo do que elas acessam e, em empresas, precisa de regra clara.
+
+## Receber avisos
+
+1. Em **Panthera → Ajustes → Avisos e relatório**, preencha o servidor de e-mail, um webhook ou os dois.
+2. Escolha a partir de qual risco avisar e se quer o relatório por e-mail.
+3. Aplique e use **Enviar teste**.
+
+Se o servidor de e-mail usa um certificado da própria empresa, cadastre a autoridade em **Sistema → Confiança → Autoridades**. O Panthera não envia a senha a um servidor que não consegue conferir.
+
+## Regras por pessoa e por horário
+
+Em **Panthera → Aplicativos**, a regra aceita usuários ou grupos, dias e horário. A pessoa precisa entrar pelo portal do OPNsense ou pela VPN para o firewall saber quem é.
+
+## Dois firewalls em alta disponibilidade
+
+1. Configure o par no OPNsense, em **Sistema → Alta disponibilidade**, e inclua o Panthera entre os serviços sincronizados.
+2. Instale o Panthera nos dois. Bloqueios e quarentenas passam de um para o outro pela mesma conta, sem outro ajuste.
+3. Confira a hora dos dois em **Serviços → Hora da rede**.
 
 ## Acompanhar outros firewalls
 

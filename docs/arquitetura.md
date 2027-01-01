@@ -42,6 +42,9 @@ Dentro do plugin, o motor fica em `src/opnsense/scripts/panthera`:
 | `lib/sandbox.py` e `lib/jscript.py` | Acompanham o que um script faria, em um ambiente simulado |
 | `lib/assistente.py` | Responde perguntas com os dados do banco |
 | `lib/frota.py` | Conversa com os outros firewalls |
+| `lib/ha.py` e `ha_par.php` | Levam bloqueios e quarentenas ao outro firewall do par |
+| `lib/avisos.py` | Fila de e-mails e webhooks, e relatório agendado |
+| `lib/cape.py` | Fila de envio e leitura do veredito da CAPE |
 | `lib/ensaio.py` | Calcula quem seria afetado por um bloqueio |
 
 ## Decisões
@@ -53,6 +56,10 @@ Dentro do plugin, o motor fica em `src/opnsense/scripts/panthera`:
 **Arquivo suspeito longe do root.** Quem abre arquivos da internet roda sem privilégio, e a sandbox roda em um processo separado, com limite de tempo e memória. O interpretador de JScript é próprio e não tem acesso a disco nem a rede.
 
 **O certificado vem antes da chave.** Na gestão central, a chave de API só é enviada depois que o certificado do outro firewall confere. Se ele mudar, a conversa para.
+
+**O modelo de linguagem não lê texto da rede.** Quem controla um aparelho controla o nome dele, e pedir ao modelo para não obedecer não bastou no teste. Por isso ele recebe só endereços, contagens e textos do próprio Panthera.
+
+**O que depende de outro servidor roda à parte.** E-mail, CAPE e o outro firewall do par têm cada um a sua fila. Se um demora, a detecção continua.
 
 **Vectorscan nas assinaturas.** Com 51 mil assinaturas, o algoritmo padrão usou 2,6 GB de memória; o Vectorscan, 0,6 GB. A ativação escolhe o Vectorscan quando o processador permite e recusa máquinas com pouca memória.
 

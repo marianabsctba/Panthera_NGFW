@@ -34,6 +34,10 @@
                 <aplicativos type="JsonKeyValueStoreField"><ConfigdPopulateAct>panthera opcoes_aplicativos</ConfigdPopulateAct><ConfigdPopulateTTL>300</ConfigdPopulateTTL><Multiple>Y</Multiple><Required>Y</Required><ValidationMessage>Escolha pelo menos um aplicativo.</ValidationMessage></aplicativos>
                 <origens type="NetworkField"><Multiple>Y</Multiple><AsList>Y</AsList><WildcardEnabled>N</WildcardEnabled><ValidationMessage>Informe endereços ou redes válidos.</ValidationMessage></origens>
                 <dominio type="ModelRelationField"><Model><dominios><source>OPNsense.Panthera.Panthera</source><items>dominios.dominio</items><display>nome</display></dominios></Model><ValidationMessage>Domínio não encontrado.</ValidationMessage></dominio>
+                <usuarios type="CSVListField"><Mask>/^[^,"&lt;&gt;\r\n]{1,80}(,[^,"&lt;&gt;\r\n]{1,80})*$/u</Mask><ValidationMessage>Informe nomes de usuário ou de grupo.</ValidationMessage></usuarios>
+                <dias type="OptionField"><Multiple>Y</Multiple><OptionValues><seg>Segunda</seg><ter>Terça</ter><qua>Quarta</qua><qui>Quinta</qui><sex>Sexta</sex><sab>Sábado</sab><dom>Domingo</dom></OptionValues></dias>
+                <inicio type="TextField"><Mask>/^([01][0-9]|2[0-3]):[0-5][0-9]$/</Mask><ValidationMessage>Use o formato 08:00.</ValidationMessage></inicio>
+                <fim type="TextField"><Mask>/^(([01][0-9]|2[0-3]):[0-5][0-9]|24:00)$/</Mask><ValidationMessage>Use o formato 18:00.</ValidationMessage></fim>
                 <acao type="OptionField"><Default>avisar</Default><Required>Y</Required><OptionValues><avisar>Só registrar</avisar><bloquear>Bloquear</bloquear></OptionValues></acao>
             </politica>
         </aplicativos>
@@ -71,6 +75,19 @@
             <modelo type="TextField"><Mask>/^[\w.:\/-]{1,80}$/</Mask><ValidationMessage>Informe o nome do modelo, como aparece no servidor.</ValidationMessage></modelo>
             <chave type="UpdateOnlyTextField"/>
         </assistente>
+        <avisos>
+            <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
+            <risco type="IntegerField"><Default>50</Default><Required>Y</Required><MinimumValue>20</MinimumValue><MaximumValue>100</MaximumValue><ValidationMessage>Use um valor de 20 a 100.</ValidationMessage></risco>
+            <email type="CSVListField"><Mask>/^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+(,[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+)*$/</Mask><ValidationMessage>Informe endereços de e-mail válidos.</ValidationMessage></email>
+            <servidor type="HostnameField"><ValidationMessage>Informe o nome ou o endereço do servidor.</ValidationMessage></servidor>
+            <porta type="IntegerField"><Default>587</Default><Required>Y</Required><MinimumValue>1</MinimumValue><MaximumValue>65535</MaximumValue></porta>
+            <seguranca type="OptionField"><Default>starttls</Default><Required>Y</Required><OptionValues><starttls>STARTTLS</starttls><tls>TLS direto</tls><nenhuma>Nenhuma</nenhuma></OptionValues></seguranca>
+            <usuario type="TextField"/>
+            <senha type="UpdateOnlyTextField"/>
+            <remetente type="EmailField"><ValidationMessage>Informe um endereço de e-mail válido.</ValidationMessage></remetente>
+            <webhook type="UrlField"><ValidationMessage>Informe um endereço completo.</ValidationMessage></webhook>
+            <relatorio type="OptionField"><Default>nunca</Default><Required>Y</Required><OptionValues><nunca>Não enviar</nunca><diario>Todo dia</diario><semanal>Toda segunda-feira</semanal><mensal>Todo dia 1</mensal></OptionValues></relatorio>
+        </avisos>
         <frota>
             <firewall type="ArrayField">
                 <ligado type="BooleanField"><Default>1</Default><Required>Y</Required></ligado>

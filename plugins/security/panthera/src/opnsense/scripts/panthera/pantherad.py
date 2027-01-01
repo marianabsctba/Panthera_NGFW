@@ -15,9 +15,10 @@ import traceback
 from queue import Empty, Full, Queue
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib import banco, correlacao, identidade, inteligencia, malware, miragem, regras, resposta, util  # noqa: E402
+from lib import avisos, banco, cape, correlacao, ha, identidade, inteligencia, malware, miragem, regras, relatorio, resposta, util  # noqa: E402
 from lib.config import Config  # noqa: E402
 from lib.detectores import Detectores  # noqa: E402
+from lib.regras import aplicativos_vistos  # noqa: E402
 
 EVE = '/var/log/suricata/panthera.json'
 SURICATA = '/usr/local/etc/suricata/suricata.yaml'
@@ -108,6 +109,10 @@ def suricata_pronto():
     return bool(idades) and min(idades) > 60
 
 
+def inspecao_viva():
+    return subprocess.run(['/bin/pgrep', '-q', '-x', 'suricata'], capture_output=True).returncode == 0
+
+
 def aplicar_suricata(cfg):
     """Deixa o Suricata igual à configuração do Panthera e só reinicia o que precisa."""
     mudou_saida = escrever(EXTRA, configuracao_suricata(cfg))
@@ -170,11 +175,16 @@ class Servico:
         self.resultados = Queue(maxsize=2000)
         self.conversas, self.nomes, self.vistos = {}, {}, {}
         self.servidores = set()
+        self.sem_sessoes = 0
+        self.parada, self.religadas = 0, []
+        self.na_cape = {l['sha256'] for l in banco.linhas(self.db, 'SELECT sha256 FROM cape')}
         self.isca = self.limpeza = None
         self.eventos = self.descartados = 0
         self.proximo = {}
         self.montar()
         threading.Thread(target=self._examinador, name='antimalware', daemon=True).start()
+        for nome, intervalo, tarefa in (('outro firewall do par', 15, self.falar_com_par), ('CAPE', 30, self.falar_com_cape), ('aviso', 5, self.enviar_avisos)):
+            threading.Thread(target=self._de_fora, args=(nome, intervalo, tarefa), name=nome, daemon=True).start()
 
     def montar(self):
         cfg = self.cfg
@@ -227,6 +237,12 @@ class Servico:
                 shutil.move(os.path.join(ENTRADA, n), destino)
                 os.chown(destino, 0, 0)
                 os.chmod(destino, 0o400)
+            elif re.fullmatch(r'[0-9a-f]{64}\.programa', n):
+                caminho = os.path.join(ENTRADA, n)
+                if n[:64] not in self.na_cape and os.path.isfile(caminho) and not os.path.islink(caminho):
+                    with open(caminho, 'rb') as f:
+                        cape.por_na_fila(n[:64], f.read(malware.MAXIMO))
+                os.remove(caminho)
         nomes = sorted(n for n in todos if n.endswith('.json'))[:500]
         for n in nomes:
             caminho = os.path.join(ENTRADA, n)
@@ -353,11 +369,45 @@ class Servico:
         self.db.commit()
         registrar('sinal=%s ip=%s alvo=%s risco=%d incidente=%d %s' % (s['detector'], s['ip'], s['alvo'], inc['risco'], inc['id'], s['titulo']))
         self.proximo['risco'] = 0
+        isolado = False
         if self.cfg.conter and inc['risco'] >= self.cfg.limiar:
             r = resposta.aplicar(self.db, self.cfg, 'quarentena', s['ip'], 'Incidente %d: %s' % (inc['id'], inc['titulo']),
                                  'automático', self.cfg.quarentena_min or None)
             if not r.get('repetida'):
+                isolado = r['ok']
                 registrar('quarentena ip=%s ok=%s %s' % (s['ip'], r['ok'], r['mensagem']), syslog.LOG_WARNING)
+
+        if self.cfg.avisos and (isolado or inc['risco'] >= self.cfg.aviso_risco):
+            avisos.de_incidente(self.db, self.cfg, inc, isolado)
+
+    def _de_fora(self, nome, intervalo, tarefa):
+        """O que depende de outro servidor roda em uma linha própria: a demora de um não atrasa a detecção nem os outros."""
+        db, antes = banco.abrir(), None
+        while not self.parar.wait(intervalo):
+            try:
+                problema = tarefa(db, self.cfg)
+            except (ValueError, OSError, sqlite3.OperationalError, subprocess.SubprocessError) as erro:
+                problema = 'demorou demais para responder' if isinstance(erro, subprocess.TimeoutExpired) else str(erro)[:200] or type(erro).__name__
+            except Exception:
+                problema = traceback.format_exc()[-400:]
+            if problema and problema != antes:
+                registrar('%s: %s' % (nome, problema), syslog.LOG_WARNING)
+            elif antes and not problema:
+                registrar('%s: voltou ao normal' % nome)
+            antes = problema
+
+    def falar_com_par(self, db, cfg):
+        if cfg.ligado and ha.destino(cfg):
+            return ha.conversar(db, cfg)
+
+    def falar_com_cape(self, db, cfg):
+        if cfg.malware and cfg.cape_url:
+            for r in cape.enviar_fila(db, cfg) + cape.acompanhar(db, cfg):
+                self._por(self.resultados, ('cape', r, None))
+
+    def enviar_avisos(self, db, cfg):
+        erros = avisos.despachar(db, cfg)
+        return 'não enviado. ' + erros[0] if erros else None
 
     def _examinador(self):
         while not self.parar.is_set():
@@ -366,7 +416,7 @@ class Servico:
             except Empty:
                 continue
             try:
-                r = malware.examinar(self.cfg, info, cliente, servidor)
+                r = malware.examinar(self.cfg, info, cliente, servidor, info.get('sha256') in self.na_cape)
                 if r:
                     self._por(self.resultados, ('arquivo', r, None))
             except Exception:
@@ -383,12 +433,41 @@ class Servico:
                     self.sinal({'detector': 'isca', 'ip': a, 'alvo': 'porta %d' % b, 'peso': 0.7,
                                 'titulo': 'Tocou na isca de %s (porta %d)' % (miragem.NOMES.get(b, 'rede'), b), 'detalhe': {'porta': b}})
                 continue
+            if tipo == 'cape':
+                self.veredito_da_cape(a)
+                continue
+            if a.get('cape') and a['sha256'] not in self.na_cape:
+                self.na_cape.add(a['sha256'])
+                self.db.execute('INSERT OR IGNORE INTO cape (sha256, quando, cliente, servidor, nome) VALUES (:sha256, :quando, :cliente, :servidor, :nome)', a)
+                a = {**a, 'motivo': a['motivo'] + '; aguarda a CAPE'}
+            else:
+                # o que a CAPE já disse vale mais que um novo exame rápido do mesmo arquivo
+                dito = self.db.execute('SELECT veredito, motivo, fim FROM cape WHERE sha256 = ?', (a['sha256'],)).fetchone()
+                if dito and not dito['fim']:
+                    a = {**a, 'motivo': a['motivo'] + '; aguarda a CAPE'}
+                elif dito and dito['veredito'] in ('malicioso', 'suspeito') and a['veredito'] != 'malicioso':
+                    a = {**a, 'veredito': dito['veredito'], 'motivo': dito['motivo']}
             self.db.execute('INSERT OR REPLACE INTO arquivo VALUES (:sha256, :nome, :tipo, :tamanho, :cliente, :servidor, :quando, :veredito, :motivo)', a)
             if a['veredito'] not in ('limpo', 'desarmado'):
                 self.sinal({'detector': 'malware', 'ip': a['cliente'], 'alvo': a['servidor'], 'peso': 0.85 if a['veredito'] == 'malicioso' else 0.5,
                             'titulo': 'Recebeu %s: %s' % (a['nome'], a['motivo']), 'detalhe': {'sha256': a['sha256'], 'tipo': a['tipo']}})
                 self.proximo['hashes'] = 0
             self.db.commit()
+
+    def veredito_da_cape(self, r):
+        """A análise termina minutos depois do download: atualiza o arquivo, bloqueia os próximos e avisa quem baixou."""
+        atual = self.db.execute('SELECT veredito, motivo FROM arquivo WHERE sha256 = ?', (r['sha256'],)).fetchone()
+        if atual is None:
+            return
+        motivo = atual['motivo'].replace('; aguarda a CAPE', '') + '; ' + r['motivo']
+        ordem = ('limpo', 'suspeito', 'malicioso')
+        pior = r['veredito'] in ordem and atual['veredito'] in ordem and ordem.index(r['veredito']) > ordem.index(atual['veredito'])
+        self.db.execute('UPDATE arquivo SET veredito = ?, motivo = ? WHERE sha256 = ?', (r['veredito'] if pior else atual['veredito'], motivo[:600], r['sha256']))
+        if pior:
+            self.sinal({'detector': 'malware', 'ip': r['cliente'], 'alvo': r['servidor'], 'peso': 0.85 if r['veredito'] == 'malicioso' else 0.5,
+                        'titulo': 'Recebeu %s: %s' % (r['nome'], r['motivo']), 'detalhe': {'sha256': r['sha256']}})
+            self.proximo['hashes'] = 0
+        self.db.commit()
 
     # tarefas de tempo em tempo
 
@@ -398,7 +477,32 @@ class Servico:
         self.proximo[nome] = time.monotonic() + intervalo
         return True
 
+    def vigiar_inspecao(self, agora=None):
+        """Sem o Suricata nada é detectado nem bloqueado. Se ele cair sozinho, religa e avisa; depois de 3 vezes em uma hora, só avisa."""
+        agora = agora or time.time()
+        if self.cfg.xml.findtext('OPNsense/IDS/general/enabled') != '1' or inspecao_viva():
+            self.parada = 0
+            return
+        self.parada += 1
+        if self.parada != 2:  # a primeira vez pode ser só um reinício em andamento
+            self.parada %= 10
+            return
+        self.religadas = [t for t in self.religadas if agora - t < 3600]
+        religar = len(self.religadas) < 3
+        if religar:
+            self.religadas.append(agora)
+            configd('ids', 'start')
+        memoria = 'failed to reclaim memory' in subprocess.run(['/sbin/dmesg'], capture_output=True, text=True, errors='replace').stdout
+        causa = ' O sistema ficou sem memória: aumente a memória ou desligue módulos.' if memoria else ''
+        registrar('a inspeção de tráfego parou.%s %s' % (causa, 'Religando' if religar else 'Já foi religada 3 vezes na última hora'), syslog.LOG_ERR)
+        avisos.enfileirar(self.db, self.cfg, 'inspecao:%d' % agora, 'Panthera: a inspeção de tráfego parou',
+                          ('O Panthera religou a inspeção. Ela leva cerca de um minuto para voltar.' if religar else
+                           'O Panthera já religou a inspeção 3 vezes na última hora e parou de tentar. A rede está sem detecção e sem bloqueio de ataques.')
+                          + causa, {'tipo': 'saude', 'item': 'inspecao', 'religado': religar}, limitar=False)
+
     def rotina(self):
+        if self._hora_de('inspecao', 30):
+            self.vigiar_inspecao()
         if self._hora_de('descarregar', 10):
             self.descarregar()
         if self._hora_de('risco', 60):
@@ -411,8 +515,12 @@ class Servico:
         if self._hora_de('limpeza_viva', 10):
             self.cuidar_da_limpeza()
         self.receber_da_limpeza()
-        if self._hora_de('suricata', 60):
+        if self._hora_de('sessoes', 10 if any(p.get('usuarios') for p in self.cfg.politicas) else 30):
+            self.quem_usa()
+        if self._hora_de('suricata', 10):
             aplicar_suricata(self.cfg)
+        if self.cfg.avisos and self._hora_de('relatorio', 600) and not ha.reserva():
+            avisos.agendar_relatorio(self.db, self.cfg, lambda dias: relatorio.gerar(self.db, self.cfg, dias, aplicativos_vistos))
         if self.cfg.malware_bloquear and self.cfg.malware and self._hora_de('hashes', 300):
             hashes = [l['sha256'] for l in banco.linhas(self.db, "SELECT sha256 FROM arquivo WHERE veredito = 'malicioso'")]
             hashes += [l['valor'] for l in banco.linhas(self.db, "SELECT valor FROM indicador WHERE tipo = 'sha256'")]
@@ -454,27 +562,51 @@ class Servico:
         for a in banco.linhas(self.db, 'SELECT ip, mac, nome FROM ativo WHERE ultimo > ?', (time.time() - 86400,)):
             marca = identidade.fabricante(a['mac'])
             self.db.execute('UPDATE ativo SET fabricante = ?, tipo = ? WHERE ip = ?', (marca, identidade.tipo(marca, a['nome'], procurados.get(a['ip'], ())), a['ip']))
-        usuarios = {}
-        try:
-            for zona in json.loads(configd('captiveportal', 'list_zones') or '{}'):
-                for c in json.loads(configd('captiveportal', 'list_clients', str(zona)) or '[]'):
-                    usuarios[c.get('ipAddress')] = c.get('userName')
-        except (ValueError, TypeError, AttributeError, subprocess.TimeoutExpired):
-            pass
-        try:
-            for servidor in json.loads(configd('openvpn', 'connections', 'server') or '{}').get('server', {}).values():
-                for c in servidor.get('client_list', []) if isinstance(servidor, dict) else []:
-                    usuarios[c.get('virtual_address')] = c.get('username') or c.get('common_name')
-        except (ValueError, TypeError, AttributeError, subprocess.TimeoutExpired):
-            pass
-        for ip, usuario in usuarios.items():
-            if ip and usuario:
-                self.db.execute('UPDATE ativo SET usuario = ? WHERE ip = ?', (str(usuario)[:80], ip))
         # Quem recebe conexões de vários dispositivos em porta baixa é servidor.
         self.servidores = {l['destino'] for l in banco.linhas(self.db, 'SELECT destino FROM conversa WHERE porta < 1024 AND recebidos > 0 AND hora > ? '
                                                               'GROUP BY destino HAVING count(DISTINCT origem) >= 5', (int(time.time() // 3600) - 168,))
                            if util.em_redes(l['destino'], self.redes)}
         self.db.commit()
+
+    def quem_usa(self):
+        """Quem está em cada endereço agora, pelo portal, pela OpenVPN e pelo WireGuard. Quem saiu perde o nome: a regra dele não pode valer para o próximo."""
+        usuarios, falhou = {}, False
+        try:
+            if self.cfg.xml.find('OPNsense/captiveportal/zones/zone') is not None:
+                for c in json.loads(configd('captiveportal', 'list_clients', 'todas') or '[]'):  # o que não é número traz todas as zonas
+                    for ip in {c.get('ipAddress'), *(c.get('ipAddresses') or [])}:
+                        usuarios[ip] = c.get('userName')
+        except (ValueError, TypeError, AttributeError, subprocess.TimeoutExpired):
+            falhou = True
+        try:
+            for servidor in json.loads(configd('openvpn', 'connections', 'server') or '{}').get('server', {}).values():
+                for c in servidor.get('client_list', []) if isinstance(servidor, dict) else []:
+                    usuarios[c.get('virtual_address')] = c.get('username') or c.get('common_name')
+        except (ValueError, TypeError, AttributeError, subprocess.TimeoutExpired):
+            falhou = True
+        # uma falha passageira não pode soltar a regra de ninguém; uma longa não pode prender a regra a quem já saiu
+        self.sem_sessoes = self.sem_sessoes + 1 if falhou else 0
+        if 0 < self.sem_sessoes <= 10:
+            return
+        for p in self.cfg.xml.findall('OPNsense/wireguard/client/clients/client'):
+            if p.findtext('enabled') == '1':
+                for rede in (p.findtext('tunneladdress') or '').split(','):
+                    ip, _, prefixo = rede.strip().partition('/')
+                    if prefixo in ('32', '128', ''):  # só quem tem endereço próprio; uma rede inteira não é uma pessoa
+                        usuarios[ip] = p.findtext('name')
+        usuarios = {ip: str(u)[:80] for ip, u in usuarios.items() if u and util.endereco(ip)}
+        for a in banco.linhas(self.db, "SELECT ip, usuario FROM ativo WHERE usuario != ''"):
+            if usuarios.get(a['ip']) != a['usuario']:
+                self.db.execute("UPDATE ativo SET usuario = '' WHERE ip = ?", (a['ip'],))
+        for ip, usuario in usuarios.items():
+            self.db.execute('UPDATE ativo SET usuario = ? WHERE ip = ? AND usuario != ?', (usuario, ip, usuario))
+        self.db.commit()
+        sessoes = {}
+        for ip, usuario in usuarios.items():
+            sessoes.setdefault(usuario, set()).add(ip)
+        if sessoes != self.cfg.sessoes:
+            self.cfg.sessoes = sessoes
+            self.proximo['suricata'] = 0
 
     def medir_regras(self):
         """Anota quando cada regra do administrador foi usada. Os contadores do pf zeram a cada recarga, por isso o histórico fica aqui."""

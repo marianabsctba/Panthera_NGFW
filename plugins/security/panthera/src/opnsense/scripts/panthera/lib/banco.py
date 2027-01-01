@@ -40,6 +40,11 @@ CREATE TABLE IF NOT EXISTS fonte (
 CREATE TABLE IF NOT EXISTS arquivo (
   sha256 TEXT PRIMARY KEY, nome TEXT, tipo TEXT, tamanho INTEGER, cliente TEXT, servidor TEXT,
   quando REAL, veredito TEXT, motivo TEXT);
+CREATE TABLE IF NOT EXISTS aviso (
+  id INTEGER PRIMARY KEY, chave TEXT, canal TEXT, quando REAL, assunto TEXT, corpo TEXT, dados TEXT, limitado INTEGER DEFAULT 1,
+  tentativas INTEGER DEFAULT 0, proxima REAL, enviado REAL, erro TEXT DEFAULT '', UNIQUE (chave, canal));
+CREATE TABLE IF NOT EXISTS cape (
+  sha256 TEXT PRIMARY KEY, tarefa INTEGER, quando REAL, cliente TEXT, servidor TEXT, nome TEXT, fim REAL, veredito TEXT, motivo TEXT);
 CREATE TABLE IF NOT EXISTS regra_uso (regra TEXT PRIMARY KEY, desde REAL, ultimo REAL, pacotes INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS estado (chave TEXT PRIMARY KEY, valor TEXT);
 """
@@ -79,6 +84,8 @@ def limpar(db, dias):
     db.execute('DELETE FROM conversa WHERE hora < ?', (int(corte // 3600),))
     db.execute('DELETE FROM nome WHERE hora < ?', (int(corte // 3600),))
     db.execute('DELETE FROM arquivo WHERE quando < ?', (corte,))
+    db.execute('DELETE FROM cape WHERE quando < ?', (corte,))
+    db.execute('DELETE FROM aviso WHERE quando < ?', (time.time() - 400 * 86400,))  # guarda o período do relatório já enviado
     # Incidentes ficam quatro vezes mais: são o histórico de investigação.
     antigo = time.time() - dias * 4 * 86400
     db.execute("DELETE FROM sinal WHERE ultimo < ?", (antigo,))
