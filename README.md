@@ -10,6 +10,12 @@ O OPNsense continua fazendo o que já faz bem: firewall, NAT, VPN, roteamento e 
 
 **Estado:** versão 1.2, testada em máquina virtual com OPNsense 26.7. Ainda não rodou em rede de produção.
 
+## Demonstração em vídeo
+
+[![Assistir à demonstração do Panthera NGFW](docs/video/capa.jpg)](https://github.com/marianabsctba/Panthera_NGFW/raw/main/docs/video/demonstracao.mp4)
+
+[Assistir ao vídeo](https://github.com/marianabsctba/Panthera_NGFW/raw/main/docs/video/demonstracao.mp4) (5 min, 25 MB, com legendas e sem som). Passa pelo firewall inteiro, gravado em laboratório com ataques simulados. Se o navegador baixar o arquivo, é só abrir.
+
 ## O que o Panthera acrescenta
 
 - **NDR.** Aprende o normal de cada dispositivo e detecta varredura, força bruta, movimento lateral, contato periódico com servidor de comando, túnel por DNS, domínios sorteados e envio anormal de dados.
