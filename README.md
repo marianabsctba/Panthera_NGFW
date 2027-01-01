@@ -41,13 +41,42 @@ WAF, proxy com inspeção de HTTPS, antispam, SD-WAN e outros vêm de módulos o
 
 ## Telas
 
+### No dia a dia
+
 | | |
 |---|---|
-| ![Incidente com as etapas do ataque e o que fazer](docs/telas/incidente.jpg) | ![Ensaio mostrando quem seria afetado pelo bloqueio do TikTok](docs/telas/ensaio.jpg) |
-| ![Domínios virtuais](docs/telas/dominios.jpg) | ![Relatório de segurança da rede](docs/telas/relatorio.jpg) |
-| ![Gestão central com dois firewalls](docs/telas/frota.jpg) | ![Assistente respondendo como está a rede](docs/telas/assistente.jpg) |
-| ![Comparação antes de copiar a configuração para outro firewall](docs/telas/copia.jpg) | ![Quem entrou em cada computador, pelo login do Windows](docs/telas/login.jpg) |
-| ![Gerenciamento, com serviços, administradores e cópias](docs/telas/gerenciamento.jpg) | <img src="docs/telas/celular.jpg" alt="Central no celular" width="260"> |
+| ![Incidente com as etapas do ataque e o que fazer](docs/telas/incidente.jpg) | ![Dispositivos com risco, usuário e tráfego](docs/telas/dispositivos.jpg) |
+| ![Bloqueios e quarentenas, com motivo e prazo](docs/telas/bloqueios.jpg) | ![Assistente respondendo como está a rede](docs/telas/assistente.jpg) |
+| ![Nota de segurança com o que corrigir primeiro](docs/telas/nota.jpg) | ![Relatório de segurança da rede](docs/telas/relatorio.jpg) |
+
+### Controle
+
+| | |
+|---|---|
+| ![Regras de aplicativos por usuário e horário](docs/telas/aplicativos.jpg) | ![Ensaio mostrando quem seria afetado pelo bloqueio do TikTok](docs/telas/ensaio.jpg) |
+| ![Domínios virtuais](docs/telas/dominios.jpg) | ![Quem entrou em cada computador, pelo login do Windows](docs/telas/login.jpg) |
+
+### Proteção
+
+| | |
+|---|---|
+| ![Aviso de que a senha da empresa não foi enviada ao site falso](docs/telas/senha-barrada.jpg) | ![Aviso de que o arquivo com vírus não foi entregue](docs/telas/arquivo-barrado.jpg) |
+| ![Arquivos barrados e documentos limpos, da web e do e-mail](docs/telas/arquivos.jpg) | ![Ajustes da proteção da senha da empresa](docs/telas/senha.jpg) |
+| ![Alertas do IPS com tentativas de ataque](docs/telas/ips.jpg) | ![Regras do WAF](docs/telas/waf.jpg) |
+
+### Gerenciamento
+
+| | |
+|---|---|
+| ![Gerenciamento, com serviços, administradores e cópias](docs/telas/gerenciamento.jpg) | ![Gestão central com outro firewall](docs/telas/frota.jpg) |
+| ![Comparação antes de copiar a configuração para outro firewall](docs/telas/copia.jpg) | ![Alta disponibilidade entre dois firewalls](docs/telas/par.jpg) |
+| ![Módulos reunidos em uma tela](docs/telas/modulos.jpg) | ![Ajustes do Panthera](docs/telas/ajustes.jpg) |
+| ![Pessoas conectadas pela VPN](docs/telas/vpn.jpg) | ![Conexões ao vivo, com a regra que decidiu](docs/telas/trafego.jpg) |
+| ![Tela de entrada](docs/telas/entrada.jpg) | |
+
+### No celular
+
+<img src="docs/telas/celular.jpg" alt="Central no celular" width="260"> <img src="docs/telas/celular-incidente.jpg" alt="Incidente no celular" width="260">
 
 Os dados das telas são de ataques simulados no laboratório.
 
