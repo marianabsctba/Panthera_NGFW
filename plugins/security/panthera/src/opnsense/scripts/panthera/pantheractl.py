@@ -10,7 +10,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib import assistente, avisos, banco, cdr, correlacao, ensaio, frota, ha, inteligencia, postura, regras, relatorio, resposta  # noqa: E402
+from lib import assistente, avisos, banco, cdr, correlacao, ensaio, frota, ha, inteligencia, postura, presenca, regras, relatorio, resposta  # noqa: E402
 from lib.config import Config  # noqa: E402
 from lib.detectores import CATALOGO  # noqa: E402
 from lib.regras import aplicativos_vistos  # noqa: E402
@@ -252,8 +252,33 @@ def limpeza(db, cfg):
     proxy = cfg.xml.find('OPNsense/proxy')
     ler = lambda c: (proxy.findtext(c) or '') if proxy is not None else ''  # noqa: E731
     return {'ok': True, 'ligada': cfg.cdr, 'servico': servico, 'instalado': os.path.exists('/usr/local/sbin/squid'), 'proxy': ler('general/enabled') == '1',
-            'ligado_no_proxy': ler('forward/icap/enable') == '1' and '127.0.0.1:1345' in ler('forward/icap/ResponseURL'), 'https': ler('forward/sslbump') == '1' and ler('forward/sslurlonly') != '1',
+            'quic': cfg.quic == 'bloquear', 'correio': cfg.xml.findtext('OPNsense/postfix/general/enabled') == '1', 'email': cfg.cdr_email, 'senha': cfg.senha,
+            'senha_no_proxy': ler('forward/icap/enable') == '1' and '127.0.0.1:1345' in ler('forward/icap/RequestURL'), 'ligado_no_proxy': ler('forward/icap/enable') == '1' and '127.0.0.1:1345' in ler('forward/icap/ResponseURL'), 'https': ler('forward/sslbump') == '1' and ler('forward/sslurlonly') != '1',
             'limpos': db.execute("SELECT count(*) FROM arquivo WHERE veredito = 'desarmado'").fetchone()[0]}
+
+
+def _arquivo_recebido(caminho):
+    if not re.fullmatch(r'/tmp/panthera_[0-9a-f]{32}', caminho):
+        raise ValueError(caminho)
+    with open(os.open(caminho, os.O_RDONLY | os.O_NOFOLLOW), encoding='utf-8') as f:
+        return json.load(f)
+
+
+def login_receber(db, cfg, caminho):
+    """O controlador de domínio contou quem entrou."""
+    eventos = _arquivo_recebido(caminho)
+    if not (cfg.ligado and cfg.login):
+        return {'ok': False, 'mensagem': 'O reconhecimento de login está desligado nos ajustes do Panthera.'}
+    return {'ok': True, 'valeram': presenca.anotar(db, cfg, eventos, 'windows', cfg.enderecos_proprios())}
+
+
+def logins(db, cfg):
+    grupos = banco.ler_estado(db, 'grupos_ad') or {}
+    return {'ok': True, 'ligado': cfg.ligado and cfg.login, 'radius': cfg.login_radius, 'diretorio': cfg.login_diretorio,
+            'pessoas': banco.linhas(db, "SELECT p.ip, p.usuario, p.quando, p.fonte, a.nome FROM presenca p LEFT JOIN ativo a ON a.ip = p.ip WHERE p.usuario != '' AND p.quando > ? "
+                                        'ORDER BY p.quando DESC LIMIT 300', (time.time() - cfg.login_validade,)),
+            'fontes': {f: (banco.ler_estado(db, 'presenca_' + f) or {}).get('visto') for f in ('windows', 'radius')},
+            'grupos': [{'nome': n, 'membros': len(m)} for n, m in sorted((grupos.get('grupos') or {}).items())], 'grupos_lidos': grupos.get('quando'), 'erro': grupos.get('erro')}
 
 
 def avisos_enviados(db, cfg):
@@ -262,16 +287,15 @@ def avisos_enviados(db, cfg):
 
 def ha_receber(db, cfg, caminho):
     """O outro firewall do par mandou as decisões dele. Devolve as daqui antes de juntar, para os dois chegarem ao mesmo estado."""
-    if not re.fullmatch(r'/tmp/panthera_[0-9a-f]{32}', caminho):
-        return {'ok': False, 'mensagem': 'Pedido inválido.'}
-    with open(os.open(caminho, os.O_RDONLY | os.O_NOFOLLOW), encoding='utf-8') as f:
-        recebidas = json.load(f)
+    recebidas = _arquivo_recebido(caminho)
     daqui = ha.estado(db) + [{'relogio': time.time()}]
     ha.juntar(db, cfg, recebidas)
     return daqui
 
 
 COMANDOS = {
+    'logins': logins, 'login_receber': login_receber, 'config_comparar_la': lambda db, cfg, escolhidos, secoes: frota.comparar_config(cfg, escolhidos.split(','), secoes),
+    'config_enviar': lambda db, cfg, escolhidos, secoes: frota.enviar_config(db, cfg, escolhidos.split(','), secoes), 'config_envio': lambda db, cfg: {'ok': True, **(banco.ler_estado(db, 'config_envio') or {})},
     'avisos': avisos_enviados, 'testar_avisos': avisos.testar, 'ha_receber': ha_receber,
     'limpar': limpar, 'limpeza': limpeza, 'perguntar': lambda db, cfg, texto: assistente.perguntar(db, cfg, texto), 'frota': frota.situacao,
     'frota_bloquear': lambda db, cfg, ip, minutos, autor: {'ok': True, 'aqui': resposta.aplicar(db, cfg, 'bloqueio', ip, 'Gestão central', autor, int(minutos) or None),

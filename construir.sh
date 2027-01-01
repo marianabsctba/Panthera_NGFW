@@ -18,7 +18,8 @@ for P in security/panthera misc/theme-panthera; do
 	rm -rf "${ARVORE:?}/$P"
 	mkdir -p "$ARVORE/$P"
 	cp -R "$AQUI/plugins/$P/" "$ARVORE/$P/"
-	chmod 755 "$ARVORE/$P"/src/etc/rc.d/* "$ARVORE/$P"/src/opnsense/scripts/panthera/*.py 2>/dev/null || :
+	find "$ARVORE/$P" -name __pycache__ -prune -exec rm -rf {} +
+	chmod 755 "$ARVORE/$P"/src/etc/rc.d/* "$ARVORE/$P"/src/opnsense/scripts/panthera/*.py "$ARVORE/$P"/src/opnsense/scripts/panthera/*.sh 2>/dev/null || :
 	make -C "$ARVORE/$P" package PKGDIR="$AQUI/pacotes" > /tmp/panthera-construir.log 2>&1 || { tail -20 /tmp/panthera-construir.log; exit 1; }
 done
 ls pacotes

@@ -13,4 +13,16 @@ if [ -f /usr/local/etc/squid/pre-auth/60-panthera.conf ]; then
 	rm -f /usr/local/etc/squid/pre-auth/60-panthera.conf
 	/usr/local/sbin/configctl proxy reload >/dev/null 2>&1 || :
 fi
-rm -rf /var/db/panthera_entrada
+# O Postfix volta a iniciar só com a preparação do OPNsense.
+if grep -q panthera /usr/local/etc/rc.conf.d/postfix 2>/dev/null; then
+	rm -f /usr/local/etc/rc.conf.d/postfix
+	/usr/local/sbin/configctl template reload OPNsense/Postfix >/dev/null 2>&1 || :
+	if service postfix status >/dev/null 2>&1; then
+		/usr/local/sbin/configctl postfix restart >/dev/null 2>&1 || :
+	fi
+fi
+rm -rf /var/db/panthera_entrada /var/db/panthera_config
+# O Python deixa aqui o que compilou, e isso impediria o pacote de apagar a pasta.
+if [ -d /usr/local/opnsense/scripts/panthera ]; then
+	find /usr/local/opnsense/scripts/panthera -name __pycache__ -prune -exec rm -rf {} +
+fi

@@ -26,8 +26,12 @@ Separam interfaces, tráfego, acesso à internet e regras de aplicativos. **Não
 
 ## Regras por usuário
 
-- O Panthera sabe quem é a pessoa pelo portal de visitantes, pela OpenVPN ou pelo WireGuard. Não lê o login do Windows nem do Active Directory, como fazem os grandes.
-- Os grupos são os do próprio OPNsense.
+- O Panthera sabe quem é a pessoa pelo login do Windows, pelo Wi-Fi com RADIUS, pelo portal de visitantes, pela OpenVPN ou pelo WireGuard.
+- **Na VPN, a regra só vale se o tráfego dela for inspecionado.** Com a inspeção só na rede interna, quem está na VPN escapa da regra. Veja em [instalação](instalacao.md#pessoas-na-vpn). A Nota de segurança avisa quando isso acontece.
+- O login do Windows vale por endereço. Em um servidor com várias pessoas ao mesmo tempo, como o de área de trabalho remota, vale a última que entrou: coloque esse endereço em **Endereços a ignorar**.
+- O Windows não avisa o controlador quando a pessoa sai. O nome fica até vencer o prazo escolhido, até outra pessoa entrar ou até o endereço mudar de dispositivo.
+- Um cliente OpenVPN que cai sem avisar mantém o nome no endereço até o servidor encerrar a sessão, cerca de 2 minutos com o ajuste que usei.
+- Os grupos do Active Directory são lidos a cada 10 minutos. Se ele não responder, vale a última leitura.
 - Uma regra para um usuário não vale para quem ainda não se identificou. Para barrar quem não entrou, exija o portal.
 
 ## Alta disponibilidade
@@ -44,11 +48,20 @@ Separam interfaces, tráfego, acesso à internet e regras de aplicativos. **Não
 
 ## Limpeza de documentos
 
-- Vale para PDF, Office e RTF baixados pelo proxy. Não cobre anexos de e-mail: lá, o antivírus recusa o que reconhece e programas anexados são recusados, mas o documento não é limpo.
+- Vale para PDF, Office e RTF baixados pelo proxy. Nos anexos de e-mail, vale para o que chega pelo Postfix do firewall; e-mail lido no navegador passa pelo proxy.
+- E-mail com assinatura digital não é alterado, porque a assinatura deixaria de valer. Dele só sai o que já é reconhecido como malicioso.
+- Trocar um anexo invalida a assinatura DKIM do remetente. Confira o DKIM no Rspamd, que roda antes, e não no servidor seguinte.
 - Nos formatos antigos do Office (.doc, .xls, .ppt), só as macros são desativadas.
 - Documento com senha não pode ser limpo. Ele é entregue como veio, a menos que o antivírus o reconheça.
 - Macros e formulários legítimos também são removidos. Quem depende deles precisa de uma exceção no proxy.
 - Se a limpeza parar, a navegação continua e os arquivos passam sem limpeza até ela voltar, em segundos. Preferi isso a derrubar a internet.
+
+## Senha da empresa em site falso
+
+- Depende do proxy com inspeção de HTTPS. Site na lista de exceções do proxy não é vigiado.
+- Reconhece a **conta** da empresa junto de um campo de senha. Não confere se a senha é a verdadeira.
+- Um site que embaralha a senha no navegador antes de enviar, ou que a manda fora de um formulário comum, pode escapar.
+- Quem usa o e-mail da empresa para se cadastrar em um serviço legítimo também é barrado, até você liberar o site.
 
 ## Sandbox
 
@@ -60,7 +73,7 @@ Separam interfaces, tráfego, acesso à internet e regras de aplicativos. **Não
 
 ## QUIC
 
-O Panthera bloqueia, e o navegador volta para o HTTPS comum, que o proxy sabe examinar. Ele não abre o conteúdo do QUIC. Se a versão do protocolo mudar, o bloqueio fora da porta 443 precisa ser atualizado.
+O Panthera bloqueia, e o navegador volta para o HTTPS comum, que o proxy sabe examinar. Ele não abre o conteúdo do QUIC, e isso é uma escolha: os navegadores não aceitam, em QUIC, o certificado que o firewall usaria para isso. Veja em [arquitetura](arquitetura.md#decisões). Se a versão do protocolo mudar, o bloqueio fora da porta 443 precisa ser atualizado.
 
 ## Assistente
 
@@ -71,7 +84,10 @@ Responde perguntas sobre a rede a partir dos dados do firewall e só propõe aç
 
 ## Gestão central
 
-- Mostra a situação de cada firewall, bloqueia um endereço em todos e copia regras de aplicativos e listas de ameaças. O resto da configuração continua em cada um.
+- Mostra a situação de cada firewall, bloqueia um endereço em todos e copia a configuração deste para eles.
+- A cópia é de mão única e por seção: o destino fica igual à origem. Não há modelo com variações por filial.
+- Os dois precisam da mesma versão do OPNsense, e as interfaces usadas precisam existir nos dois com o mesmo nome interno.
+- Senhas que fazem parte de uma seção, como a do servidor de e-mail dos avisos, vão junto. Contas, certificados e acesso ao painel, não.
 - A chave de API dos outros firewalls fica guardada na configuração deste. Crie uma chave só para isso, com acesso apenas ao Panthera.
 
 ## O que os grandes têm e aqui não tem
@@ -80,10 +96,8 @@ Responde perguntas sobre a rede a partir dos dados do firewall e só propõe aç
 - Assinaturas comerciais e equipe de pesquisa. As usadas aqui são abertas.
 - Sandbox que executa programas em Windows de verdade, sem servidor à parte.
 - Leitura do conteúdo de QUIC.
-- Gestão central da configuração inteira.
-- Login do Windows e do Active Directory reconhecido sem o usuário fazer nada.
-- Proteção contra senha da empresa digitada em site falso.
-- Limpeza de anexos de e-mail, que FortiGate e Check Point têm.
+- Conferir se a senha digitada em outro site é a mesma do Active Directory.
+- Gestão central com modelos, histórico e aprovação de mudanças.
 - Controle de Wi-Fi e switches da mesma marca.
 
 ## O que já foi testado
@@ -105,4 +119,16 @@ Também em máquina virtual:
 - assistente com um modelo local;
 - 200 endereços navegando ao mesmo tempo, com a isca acusada em 3 segundos.
 
-Ainda **sem** teste: rede de produção, equipamento físico, CAPE executando um programa de verdade, regra por usuário de OpenVPN e WireGuard com um cliente conectado, e uso por muitas pessoas reais.
+Na versão 1.2, também em máquina virtual:
+
+- login em um domínio Active Directory feito com Samba 4, com Kerberos, grupo dentro de grupo lido por LDAP cifrado, e regra por grupo aplicada em 36 segundos. Certificado trocado e autoridade desconhecida foram recusados;
+- coletor no PowerShell 5.1, com eventos montados a partir dos logins reais do Samba;
+- RADIUS com entrada, saída, segredo errado e equipamento fora da lista;
+- senha da empresa em site falso, em uma e em duas telas, por HTTPS, com sites liberados e conta pessoal passando, e sem a senha em nenhum registro;
+- anexos de e-mail limpos, com e sem o Rspamd, mensagem assinada preservada e anexo de 6 MB entregue inteiro;
+- QUIC recusado em 2 milissegundos, e a mesma página aberta por HTTPS inspecionado;
+- configuração copiada entre dois firewalls. Uma regra que cortava o acesso foi desfeita sozinha em cerca de 100 segundos;
+- regra por pessoa com clientes OpenVPN e WireGuard conectados;
+- e-mail e navegação mantidos com o Panthera parado e depois de removido.
+
+Ainda **sem** teste: rede de produção, equipamento físico, CAPE executando um programa de verdade, o coletor instalado em um Windows Server, celular ou navegador real atrás do bloqueio de QUIC, e uso por muitas pessoas reais.

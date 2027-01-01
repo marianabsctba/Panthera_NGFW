@@ -45,6 +45,21 @@ class Config:
 
         self.cdr = self._sim('limpeza/ligado')
         self.cdr_bloquear = self._texto('limpeza/bloquear', '1') == '1'
+        self.cdr_email = self._sim('limpeza/email')
+        self.senha = self._sim('senha/ligado')
+        self.senha_dominios = [d.lower().lstrip('@.') for d in _lista(self._texto('senha/dominios'))]
+        self.senha_redes = [d.lower() for d in _lista(self._texto('senha/redes_windows'))]
+        self.senha_sites = [d.lower().lstrip('.') for d in _lista(self._texto('senha/sites'))]
+        self.senha_bloquear = self._texto('senha/acao', 'avisar') == 'bloquear'
+
+        self.login = self._sim('login/ligado')
+        self.login_validade = self._numero('login/validade', 10) * 3600
+        self.login_ignorar = {u.lower() for u in _lista(self._texto('login/ignorar'))}
+        self.login_ignorar_enderecos = _lista(self._texto('login/ignorar_enderecos'))
+        self.login_diretorio = self._texto('login/diretorio')
+        self.login_radius = self._sim('login/radius')
+        self.login_radius_segredo = self._texto('login/radius_segredo')
+        self.login_radius_clientes = _lista(self._texto('login/radius_clientes'))
         self.quic = self._texto('geral/quic', 'liberar')
 
         self.modelo_url = self._texto('assistente/url').rstrip('/') if self._sim('assistente/ligado') else ''
@@ -64,6 +79,8 @@ class Config:
         self.aviso_webhook = self._texto('avisos/webhook')
         self.aviso_relatorio = self._texto('avisos/relatorio', 'nunca')
         self.sessoes = {}  # usuário -> endereços em uso agora; quem preenche é o motor
+
+        self.grupos = {}  # grupo do AD -> usuários, também preenchido pelo motor
 
         self.miragem = self._sim('miragem/ligado')
         self.enderecos_do_par = {e for e in (self._host(self.xml.findtext('hasync/synchronizetoip')), (self.xml.findtext('hasync/pfsyncpeerip') or '').strip()) if e}
@@ -130,12 +147,14 @@ class Config:
         return vale(hoje) and hora >= inicio or vale((hoje - 1) % 7) and hora < fim
 
     def enderecos_de(self, pessoas):
-        """Endereços em uso agora por estes usuários ou pelos membros destes grupos locais."""
+        """Endereços em uso agora por estes usuários ou pelos membros destes grupos, daqui ou do AD."""
         procurados = {p.lower() for p in pessoas}
         nomes = {u.findtext('uid'): (u.findtext('name') or '').lower() for u in self.xml.findall('system/user')}
         for g in self.xml.findall('system/group'):
             if (g.findtext('name') or '').lower() in procurados:
                 procurados |= {nomes[m] for no in g.findall('member') for m in _lista(no.text) if m in nomes}
+        for grupo in [p for p in procurados if p in self.grupos]:
+            procurados |= set(self.grupos[grupo])
         return {ip for usuario, ips in self.sessoes.items() if usuario.lower() in procurados for ip in ips}
 
     def _redes_fixas(self, politica):

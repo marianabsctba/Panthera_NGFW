@@ -190,10 +190,10 @@ $(function () {
     // Incidentes
 
     function detalhe(d) {
-        const nomes = { regularidade: 'Regularidade', intervalo: 'Intervalo (s)', porta: 'Porta', destino: 'Destino', exemplos: 'Exemplos', portas: 'Portas', dispositivos: 'Dispositivos', servicos: 'Serviços', fonte: 'Lista', sha256: 'SHA-256', sid: 'Assinatura', categoria: 'Categoria', bytes: 'Volume', normal: 'Normal', servico: 'Serviço', tipo: 'Tipo', ja4: 'JA4', bloqueado: 'Bloqueado', achados: 'Encontrado' };
+        const nomes = { regularidade: 'Regularidade', intervalo: 'Intervalo (s)', porta: 'Porta', destino: 'Destino', exemplos: 'Exemplos', portas: 'Portas', dispositivos: 'Dispositivos', servicos: 'Serviços', fonte: 'Lista', sha256: 'SHA-256', sid: 'Assinatura', categoria: 'Categoria', bytes: 'Volume', normal: 'Normal', servico: 'Serviço', tipo: 'Tipo', ja4: 'JA4', bloqueado: 'Bloqueado', achados: 'Encontrado', conta: 'Conta', barrado: 'Envio barrado' };
         const valor = (k, v) => {
             if (k === 'bytes' || k === 'normal') { return v === null ? 'sem histórico' : bytes(v); }
-            if (k === 'bloqueado') { return v ? 'sim' : 'não'; }
+            if (k === 'bloqueado' || k === 'barrado') { return v ? 'sim' : 'não'; }
             if (k === 'achados') { return Object.entries(v).map(([t, a]) => `${t.toUpperCase()}: ${a.quantidade}, final ${esc(a.amostra.slice(-2))}`).join('; '); }
             return esc(Array.isArray(v) ? v.join(', ') : v);
         };
@@ -464,10 +464,53 @@ $(function () {
                 mandar('frota_enviar', { firewalls: escolhidos }).done((x) => { if (x.ok) { resultado('Envio das regras', x.resultados); } else { avisar('Não foi possível concluir', x.mensagem); } })
                     .fail(() => avisar('Não foi possível concluir', 'O envio demorou demais. Confira nos outros firewalls.')).always(() => espera.close());
             }));
+            copiarConfiguracao(lista);
             const todos = bons.flatMap((f) => f.incidentes.map((i) => ({ ...i, onde: f.nome, url: f.url }))).sort((a, b) => b.risco - a.risco);
             raiz.append($(painel('Incidentes de todos', '')).append(tabela([{ t: 'Risco', f: (i) => risco(i.risco) }, { t: 'Firewall', f: (i) => esc(i.onde) }, { t: 'Dispositivo', f: quem }, { t: 'O que houve', f: (i) => `<span class="pn-largo">${esc(i.titulo)}</span>` }, { t: 'Quando', f: (i) => ha(i.atualizado) }], todos.slice(0, 50), null, 'Nenhum incidente aberto.')));
         }).fail(falhou);
     };
+
+    // Configuração inteira: compara, aplica e acompanha até a confirmação
+
+    function copiarConfiguracao(lista) {
+        const caixa = $(painel('Copiar a configuração daqui', '<div class="pn-copia"></div>')).appendTo(raiz).find('.pn-copia');
+        const fases = { enviando: 'Enviando', aplicando: 'Aplicando e conferindo o acesso', pronto: 'Aplicado e confirmado', desfeito: 'Desfeito', erro: 'Não aplicado' };
+        const andamento = $('<div>');
+        const acompanhar = () => ler('config_envio').done((e) => {
+            const itens = Object.values(e.firewalls || {});
+            if (!itens.length || Date.now() / 1000 - e.quando > 86400) { return; }
+            const parado = Date.now() / 1000 - (e.visto || e.quando) > 180;
+            const correndo = (f) => !parado && (f.fase === 'enviando' || f.fase === 'aplicando');
+            andamento.html(`<h3>Último envio, ${ha(e.quando)}</h3>`).append(tabela([{ t: 'Firewall', f: (f) => esc(f.nome) }, { t: 'Resultado', f: (f) => `${correndo(f) ? '<i class="fa fa-spinner fa-pulse"></i> ' : ''}<span class="${f.ok ? 'pn-certo' : correndo(f) ? '' : 'pn-errado'}">${esc(f.mensagem || (parado ? 'Interrompido. Confira no outro firewall.' : fases[f.fase] || ''))}</span>` }], itens, null, ''));
+            if (itens.some(correndo)) { setTimeout(acompanhar, 3000); } else { caixa.find('button').prop('disabled', false); }
+        });
+        ler('config_secoes').done((r) => {
+            const opcao = (s) => `<label class="pn-opcao"><input type="checkbox" name="secao" value="${esc(s.id)}"> ${esc(s.nome)}</label>`;
+            const comuns = (r.secoes || []).filter((s) => !s.de_cada_um), proprias = (r.secoes || []).filter((s) => s.de_cada_um);
+            caixa.append(`<p>O que você marcar fica igual ao daqui. Se a mudança cortar o acesso, o outro firewall volta sozinho ao que era em 90 segundos.</p>
+                <form><div class="pn-duas"><fieldset><legend>O que copiar</legend>${comuns.map(opcao).join('')}<details><summary>Costuma ser diferente em cada lugar</summary>${proprias.map(opcao).join('')}</details></fieldset>
+                <fieldset><legend>Para onde</legend>${lista.map((f) => `<label class="pn-opcao"><input type="checkbox" name="firewall" value="${esc(f.uuid)}" ${f.ok ? '' : 'disabled'}> ${esc(f.nome)}</label>`).join('')}</fieldset></div>
+                <div class="pn-acoes pn-fim"><button class="btn btn-primary" type="submit">Comparar</button></div></form><p class="pn-fraco">Contas, certificados e acesso ao painel nunca são copiados.</p>`, andamento);
+            acompanhar();
+            caixa.find('form').on('submit', (e) => {
+                e.preventDefault();
+                const marcados = (nome) => caixa.find(`[name=${nome}]:checked`).map((_, i) => i.value).get().join(',');
+                const corpo = { secoes: marcados('secao'), firewalls: marcados('firewall') };
+                const b = caixa.find('button').prop('disabled', true).html('<i class="fa fa-spinner fa-pulse"></i> Comparando');
+                mandar('config_comparar', corpo).done((x) => {
+                    if (!x.ok) { avisar('Não foi possível concluir', x.mensagem); return; }
+                    const bons = x.firewalls.filter((f) => f.ok && f.secoes.some((s) => s.total));
+                    const sinal = { entra: ['fa-plus pn-certo', 'Entra'], muda: ['fa-pencil', 'Muda'], sai: ['fa-minus pn-errado', 'Sai'] };
+                    const html = x.firewalls.map((f) => `<h3>${esc(f.nome)}</h3>` + (!f.ok ? `<p class="pn-errado">${esc(f.mensagem)}</p>` : (f.atencao || []).map((a) => `<p class="pn-errado">${esc(a)}</p>`).join('')
+                        + f.secoes.map((s) => s.total ? `<details class="pn-sinal"><summary><span>${esc(s.nome)}</span><span class="pn-fraco">${plural(s.total, 'mudança', 'mudanças')}</span></summary><ul class="pn-lista">${s.mudancas.map((m) => `<li><i class="fa ${sinal[m.tipo][0]}" aria-label="${sinal[m.tipo][1]}"></i> ${esc(m.nome)}</li>`).join('')}${s.total > s.mudancas.length ? `<li class="pn-fraco">e mais ${num(s.total - s.mudancas.length)}</li>` : ''}</ul></details>` : `<p class="pn-fraco">${esc(s.nome)}: já está igual.</p>`).join(''))).join('');
+                    if (!bons.length) { BootstrapDialog.show({ type: BootstrapDialog.TYPE_PRIMARY, title: 'Comparação', message: html, buttons: [{ label: 'Fechar', action: (d) => d.close() }] }); return; }
+                    pedir('O que vai mudar', html, 'Aplicar', () => mandar('config_enviar', { secoes: corpo.secoes, firewalls: bons.map((f) => f.uuid).join(',') }).done((y) => {
+                        if (y.ok) { caixa.find('button').prop('disabled', true); setTimeout(acompanhar, 2500); } else { avisar('Não foi possível concluir', y.mensagem); }
+                    }));
+                }).fail(() => avisar('Não foi possível concluir', 'A comparação demorou demais.')).always(() => b.prop('disabled', false).text('Comparar'));
+            });
+        });
+    }
 
     // Nota de segurança
 
@@ -627,16 +670,34 @@ $(function () {
         avisos();
         const limpeza = () => ler('limpeza').done((r) => {
             const passo = (certo, texto, extra = '') => `<li><i class="fa ${certo ? 'fa-check pn-certo' : 'fa-times pn-errado'}" aria-label="${certo ? 'Certo' : 'Falta'}"></i> ${texto} ${certo ? '' : extra}</li>`;
-            const lugar = $('#pn-limpeza').html(`<h2>${r.instalado && r.proxy && r.servico && r.ligado_no_proxy && r.https ? 'Tudo pronto' : 'O que falta para funcionar'}</h2><ul class="pn-lista pn-passos">
+            const lugar = $('#pn-limpeza').html(`<h2>${r.instalado && r.proxy && r.servico && r.ligado_no_proxy && r.https && r.quic ? 'Tudo pronto' : 'O que falta para funcionar'}</h2><ul class="pn-lista pn-passos">
                 ${passo(r.instalado, 'Módulo Squid instalado', '<a href="/ui/panthera/modulos">Instalar</a>')}${passo(r.proxy, 'Proxy ligado', '<a href="/ui/proxy">Abrir o proxy</a>')}
                 ${passo(r.servico, 'Limpeza ligada e rodando', '<span class="pn-fraco">Marque a opção acima e aplique.</span>')}${passo(r.ligado_no_proxy, 'Proxy usando a limpeza', r.instalado ? '<button class="btn btn-xs btn-primary" type="button">Ligar no proxy</button>' : '')}
-                ${passo(r.https, 'Inspeção de HTTPS', '<span class="pn-fraco">Sem ela, só arquivos sem criptografia são limpos. Precisa do certificado do firewall nos dispositivos.</span>')}</ul><p class="pn-fraco">${plural(r.limpos, 'documento limpo', 'documentos limpos')} até agora.</p>`);
+                ${passo(r.https, 'Inspeção de HTTPS', '<span class="pn-fraco">Sem ela, só arquivos sem criptografia são limpos. Precisa do certificado do firewall nos dispositivos.</span>')}
+                ${passo(r.quic, 'QUIC bloqueado', '<a href="#geral">Bloquear em Geral</a> <span class="pn-fraco">O QUIC passa por fora do proxy.</span>')}
+                ${r.email ? passo(r.correio, 'E-mail passando pelo Postfix', '<a href="/ui/panthera/modulos">Abrir os módulos</a>') : ''}</ul><p class="pn-fraco">${plural(r.limpos, 'documento limpo', 'documentos limpos')} até agora.</p>`);
             const ligar = (trocar) => mandar('../ajustes/ligar_proxy', trocar ? { trocar: 1 } : {}).done((x) => {
                 if (x.ok) { limpeza(); } else if (x.trocar) { pedir('Trocar o serviço de exame', `<p>${esc(x.mensagem)}</p>`, 'Trocar', () => ligar(true)); } else { avisar('Não foi possível concluir', x.mensagem); }
             });
             lugar.find('button').on('click', () => ligar(false));
+            const aba = $('#pn-senha').html(`<h2>${r.senha && r.proxy && r.servico && r.senha_no_proxy && r.https && r.quic ? 'Tudo pronto' : 'O que falta para funcionar'}</h2><ul class="pn-lista pn-passos">
+                ${passo(r.instalado, 'Módulo Squid instalado', '<a href="/ui/panthera/modulos">Instalar</a>')}${passo(r.proxy, 'Proxy ligado', '<a href="/ui/proxy">Abrir o proxy</a>')}
+                ${passo(r.senha && r.servico, 'Vigia ligada e rodando', '<span class="pn-fraco">Marque a opção acima e aplique.</span>')}${passo(r.senha_no_proxy, 'Proxy usando a vigia', r.instalado ? '<button class="btn btn-xs btn-primary" type="button">Ligar no proxy</button>' : '')}
+                ${passo(r.https, 'Inspeção de HTTPS', '<span class="pn-fraco">Quase todo login falso usa HTTPS. Precisa do certificado do firewall nos dispositivos.</span>')}${passo(r.quic, 'QUIC bloqueado', '<a href="#geral">Bloquear em Geral</a>')}</ul>`);
+            aba.find('button').on('click', () => ligar(false));
         });
         limpeza();
+        const logins = () => ler('logins').done((r) => {
+            const fonte = { windows: 'Windows', radius: 'Wi-Fi ou switch' }, visto = r.fontes || {};
+            const lugar = $('#pn-login').html(`<h2>Quem está onde</h2>${r.erro ? `<p class="pn-errado">Grupos do AD: ${esc(r.erro)}.</p>` : ''}`);
+            lugar.append(tabela([{ t: 'Pessoa', f: (p) => `<b>${esc(p.usuario)}</b>` }, { t: 'Endereço', f: (p) => `${esc(p.ip)}${p.nome ? `<br><span class="pn-fraco">${esc(p.nome)}</span>` : ''}` }, { t: 'Entrou', f: (p) => ha(p.quando) }, { t: 'Por', f: (p) => fonte[p.fonte] || '' }], r.pessoas || [], null, r.ligado ? 'Nenhum login recebido ainda.' : 'Ligue a opção acima e aplique.'));
+            if ((r.grupos || []).length) { lugar.append(`<p>Grupos lidos do AD: ${r.grupos.map((g) => `${esc(g.nome)} (${num(g.membros)})`).join(', ')}.</p>`); }
+            lugar.append(`<h2>Ligar o controlador de domínio</h2><ol class="pn-lista"><li>Crie uma conta só para isso em <a href="/ui/auth/user">Sistema, Acesso, Usuários</a>, com a permissão "Panthera NGFW: avisar logins do domínio", e gere uma chave de API.</li>
+                <li><a href="/ui/js/panthera/Panthera-Login.ps1" download>Baixe o coletor</a> em cada controlador de domínio.</li>
+                <li>No PowerShell como administrador, rode:<br><code class="pn-hash">powershell -ExecutionPolicy Bypass -File .\\Panthera-Login.ps1 -Instalar -Firewall ${esc(location.origin)} -Chave SUA_CHAVE -Impressao IMPRESSAO_DO_CERTIFICADO</code></li></ol>
+                <p class="pn-fraco">Último aviso do Windows: ${visto.windows ? ha(visto.windows) : 'nenhum'}.${r.radius ? ` Último aviso por RADIUS: ${visto.radius ? ha(visto.radius) : 'nenhum'}.` : ''}</p>`);
+        });
+        logins();
     };
 
     if (raiz.length && paginas[raiz.data('pagina')]) {

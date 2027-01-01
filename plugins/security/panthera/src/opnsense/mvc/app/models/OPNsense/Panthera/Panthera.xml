@@ -68,7 +68,25 @@
         <limpeza>
             <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
             <bloquear type="BooleanField"><Default>1</Default><Required>Y</Required></bloquear>
+            <email type="BooleanField"><Default>0</Default><Required>Y</Required></email>
         </limpeza>
+        <login>
+            <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
+            <validade type="IntegerField"><Default>10</Default><Required>Y</Required><MinimumValue>1</MinimumValue><MaximumValue>168</MaximumValue><ValidationMessage>Use um valor de 1 a 168 horas.</ValidationMessage></validade>
+            <diretorio type="AuthenticationServerField"><filters><type>/^(ldap|ldap-totp)$/</type></filters><ValidationMessage>Servidor não encontrado.</ValidationMessage></diretorio>
+            <ignorar type="CSVListField"><Mask>/^[^,"&lt;&gt;\r\n]{1,80}(,[^,"&lt;&gt;\r\n]{1,80})*$/u</Mask><ValidationMessage>Informe nomes de usuário.</ValidationMessage></ignorar>
+            <ignorar_enderecos type="NetworkField"><Multiple>Y</Multiple><AsList>Y</AsList><WildcardEnabled>N</WildcardEnabled><ValidationMessage>Informe endereços ou redes válidos.</ValidationMessage></ignorar_enderecos>
+            <radius type="BooleanField"><Default>0</Default><Required>Y</Required></radius>
+            <radius_segredo type="UpdateOnlyTextField"><Mask>/^[\x21-\x7e]{8,128}$/</Mask><ValidationMessage>Use de 8 a 128 letras, números e símbolos, sem espaço.</ValidationMessage></radius_segredo>
+            <radius_clientes type="NetworkField"><Multiple>Y</Multiple><AsList>Y</AsList><WildcardEnabled>N</WildcardEnabled><ValidationMessage>Informe endereços ou redes válidos.</ValidationMessage></radius_clientes>
+        </login>
+        <senha>
+            <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
+            <dominios type="CSVListField"><Mask>/^@?([A-Za-z0-9-]+\.)+[A-Za-z]{2,}(,@?([A-Za-z0-9-]+\.)+[A-Za-z]{2,})*$/</Mask><ValidationMessage>Informe domínios, como empresa.com.br.</ValidationMessage></dominios>
+            <redes_windows type="CSVListField"><Mask>/^[A-Za-z0-9._-]{1,15}(,[A-Za-z0-9._-]{1,15})*$/</Mask><ValidationMessage>Informe o nome curto do domínio do Windows, como EMPRESA.</ValidationMessage></redes_windows>
+            <sites type="CSVListField"><Default>login.microsoftonline.com,login.live.com,accounts.google.com</Default><Mask>/^([A-Za-z0-9-]+\.)+[A-Za-z]{2,}(,([A-Za-z0-9-]+\.)+[A-Za-z]{2,})*$/</Mask><ValidationMessage>Informe endereços de sites, como sistema.com.br.</ValidationMessage></sites>
+            <acao type="OptionField"><Default>avisar</Default><Required>Y</Required><OptionValues><avisar>Só avisar</avisar><bloquear>Barrar o envio</bloquear></OptionValues></acao>
+        </senha>
         <assistente>
             <ligado type="BooleanField"><Default>0</Default><Required>Y</Required></ligado>
             <url type="UrlField"><ValidationMessage>Informe um endereço completo, como http://192.168.1.20:11434.</ValidationMessage></url>

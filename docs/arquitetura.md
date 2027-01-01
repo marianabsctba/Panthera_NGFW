@@ -17,6 +17,14 @@ dispositivo ── Squid ── panthera_icap ── arquivo limpo
                              └── resultado ── pantherad
 ```
 
+O mesmo processo olha os formulários enviados pelo proxy, para achar a senha da empresa em site falso, e recebe os anexos de e-mail do Postfix. Quem entrou no Windows chega por dois caminhos:
+
+```
+controlador de domínio ── Panthera-Login.ps1 ── API ──┐
+                                                      ├── quem está em cada endereço ── regras
+ponto de acesso Wi-Fi ── RADIUS ──────────────────────┘
+```
+
 ## Onde está cada coisa
 
 | Pasta | Conteúdo |
@@ -39,9 +47,13 @@ Dentro do plugin, o motor fica em `src/opnsense/scripts/panthera`:
 | `lib/regras.py` | Gera as regras de aplicativos, dados pessoais e captura de arquivos |
 | `panthera_icap.py` | Recebe os arquivos do proxy e devolve limpos ou barrados |
 | `lib/cdr.py` | Refaz PDF, Office e RTF sem a parte ativa |
+| `lib/correio.py` e `postfix_preparar.sh` | Limpam os anexos que passam pelo Postfix |
+| `lib/senha.py` | Acha a conta da empresa em formulários enviados a outros sites |
+| `lib/presenca.py` | Quem está em cada endereço, e os grupos do Active Directory |
 | `lib/sandbox.py` e `lib/jscript.py` | Acompanham o que um script faria, em um ambiente simulado |
 | `lib/assistente.py` | Responde perguntas com os dados do banco |
 | `lib/frota.py` | Conversa com os outros firewalls |
+| `config_remota.php` | Compara, aplica e desfaz a configuração vinda de outro firewall |
 | `lib/ha.py` e `ha_par.php` | Levam bloqueios e quarentenas ao outro firewall do par |
 | `lib/avisos.py` | Fila de e-mails e webhooks, e relatório agendado |
 | `lib/cape.py` | Fila de envio e leitura do veredito da CAPE |
@@ -54,6 +66,12 @@ Dentro do plugin, o motor fica em `src/opnsense/scripts/panthera`:
 **Python no motor.** O trabalho pesado, que é olhar cada pacote, fica com o Suricata e o pf, em C. O motor só recebe os eventos prontos. Em uma máquina virtual, ele processou 32 mil eventos por segundo em um núcleo. Meça no seu equipamento com `python3 testes/desempenho.py`.
 
 **Arquivo suspeito longe do root.** Quem abre arquivos da internet roda sem privilégio, e a sandbox roda em um processo separado, com limite de tempo e memória. O interpretador de JScript é próprio e não tem acesso a disco nem a rede.
+
+**QUIC é bloqueado, e não aberto.** Os navegadores não aceitam, em QUIC, o certificado que a própria empresa instala. O [Chrome](https://chromium.googlesource.com/chromium/src/+/main/net/data/ssl/chrome_root_store/faq.md) documenta isso, e o [Firefox](https://bugzilla.mozilla.org/show_bug.cgi?id=1925014) desliga o HTTP/3 quando encontra um certificado assim. Abrir o QUIC daria erro na tela da pessoa. Com ele recusado, o navegador usa HTTPS comum, que o proxy examina.
+
+**A configuração copiada precisa de confirmação.** O firewall que recebe guarda o que tinha, aplica e espera 90 segundos. Se quem enviou não conseguir mais falar com ele, tudo volta. Contas, certificados e acesso ao painel nunca são copiados, para que uma chave de gestão não vire acesso de administrador.
+
+**A senha não é guardada.** A vigia olha o formulário, decide e esquece. Ficam no registro a conta, o site e o dispositivo.
 
 **O certificado vem antes da chave.** Na gestão central, a chave de API só é enviada depois que o certificado do outro firewall confere. Se ele mudar, a conversa para.
 

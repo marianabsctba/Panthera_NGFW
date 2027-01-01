@@ -28,6 +28,25 @@ class AjustesController extends ApiMutableModelControllerBase
 
     /* bypass: se a limpeza parar, a navegação continua em vez de todas as páginas darem erro */
     public const ICAP = 'icap://127.0.0.1:1345/resposta bypass=on';
+    public const ICAP_PEDIDO = 'icap://127.0.0.1:1345/pedido bypass=on';
+
+    /**
+     * Deixa o proxy chamando o Panthera só no que está ligado. Serviços de exame de outros ficam como estão.
+     */
+    public static function acertarProxy($proxy, $panthera, $trocar = false)
+    {
+        $icap = $proxy->forward->icap;
+        $ligado = (string)$panthera->geral->ligado == '1';
+        $quer = ['ResponseURL' => $ligado && (string)$panthera->limpeza->ligado == '1' ? self::ICAP : '', 'RequestURL' => $ligado && (string)$panthera->senha->ligado == '1' ? self::ICAP_PEDIDO : ''];
+        $antes = [(string)$icap->enable, (string)$icap->ResponseURL, (string)$icap->RequestURL];
+        foreach ($quer as $campo => $url) {
+            if ($trocar || (string)$icap->$campo == '' || strpos((string)$icap->$campo, '127.0.0.1:1345') !== false) {
+                $icap->$campo = $url;
+            }
+        }
+        $icap->enable = (string)$icap->ResponseURL != '' || (string)$icap->RequestURL != '' ? '1' : '0';
+        return $antes != [(string)$icap->enable, (string)$icap->ResponseURL, (string)$icap->RequestURL];
+    }
 
     /* assinaturas que ficam de fora: antigas, informativas ou de uso comum, que só fariam barulho, e as repetidas pelo módulo et_open */
     private const SEM_USO = '/deleted|retired|activex|hunting|info|games|chat|inappropriate|icmp|voip|ta_abused|dyn_dns|user_agents|^opnsense|^et_open\.|urlhaus|threatfox/';
@@ -173,15 +192,17 @@ class AjustesController extends ApiMutableModelControllerBase
         Config::getInstance()->lock();
         $proxy = new \OPNsense\Proxy\Proxy();
         $icap = $proxy->forward->icap;
-        $atual = (string)$icap->ResponseURL;
-        if ((string)$icap->enable == '1' && !in_array($atual, ['', self::ICAP]) && $this->request->getPost('trocar') != '1') {
-            return ['ok' => false, 'trocar' => true, 'mensagem' => 'O proxy já usa outro serviço de exame: ' . $atual . '. A limpeza também usa o ClamAV, então pode ficar no lugar dele.'];
+        $outros = [];
+        foreach (['ResponseURL', 'RequestURL'] as $campo) {
+            if ((string)$icap->enable == '1' && (string)$icap->$campo != '' && strpos((string)$icap->$campo, '127.0.0.1:1345') === false) {
+                $outros[] = (string)$icap->$campo;
+            }
         }
-        $icap->enable = '1';
-        $icap->ResponseURL = self::ICAP;
-        if ((string)$icap->RequestURL != '' && $this->request->getPost('trocar') != '1' && $atual == '') {
-            $icap->RequestURL = '';
+        $trocar = (string)$icap->enable != '1' || $this->request->getPost('trocar') == '1';
+        if ($outros && !$trocar) {
+            return ['ok' => false, 'trocar' => true, 'mensagem' => 'O proxy já usa outro serviço de exame: ' . implode(' e ', $outros) . '. O Panthera também usa o ClamAV, então pode ficar no lugar dele.'];
         }
+        self::acertarProxy($proxy, $this->getModel(), $trocar);
         $icap->EnablePreview = '1';
         $falhas = $proxy->performValidation();
         foreach ($falhas as $falha) {

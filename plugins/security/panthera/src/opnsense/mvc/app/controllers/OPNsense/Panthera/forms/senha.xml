@@ -1,0 +1,38 @@
+<form>
+    <field>
+        <id>panthera.senha.ligado</id>
+        <label>Vigiar a senha da empresa</label>
+        <type>checkbox</type>
+        <help>Percebe quando alguém digita a conta e a senha da empresa em um site que não é dela. A senha não é guardada nem registrada.</help>
+    </field>
+    <field>
+        <id>panthera.senha.dominios</id>
+        <label>Domínios de e-mail da empresa</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>Por exemplo, empresa.com.br. Sites desses domínios são sempre permitidos.</help>
+    </field>
+    <field>
+        <id>panthera.senha.redes_windows</id>
+        <label>Domínio do Windows</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>Nome curto usado em EMPRESA\usuario. Opcional.</help>
+    </field>
+    <field>
+        <id>panthera.senha.sites</id>
+        <label>Sites que podem receber o login</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>Onde a conta da empresa é usada de verdade. Vale também para o que vem antes do nome: sistema.com.br libera app.sistema.com.br.</help>
+    </field>
+    <field>
+        <id>panthera.senha.acao</id>
+        <label>Ao perceber</label>
+        <type>dropdown</type>
+        <help>Comece só avisando por alguns dias, para descobrir os sites usados no trabalho.</help>
+    </field>
+</form>

@@ -8,7 +8,7 @@ Transforma o OPNsense em um firewall de nova geração completo, em português, 
 
 O OPNsense continua fazendo o que já faz bem: firewall, NAT, VPN, roteamento e alta disponibilidade. O Panthera é um plugin que acrescenta o que falta, sem alterar nenhum arquivo do sistema. Dá para instalar em um OPNsense que já está em uso e remover depois.
 
-**Estado:** versão 1.1, testada em máquina virtual com OPNsense 26.7. Ainda não rodou em rede de produção.
+**Estado:** versão 1.2, testada em máquina virtual com OPNsense 26.7. Ainda não rodou em rede de produção.
 
 ## O que o Panthera acrescenta
 
@@ -16,14 +16,16 @@ O OPNsense continua fazendo o que já faz bem: firewall, NAT, VPN, roteamento e 
 - **Incidentes que contam a história.** Os sinais de um dispositivo viram um incidente só, em ordem, com risco de 0 a 100, etapa do ataque e o que fazer.
 - **Quarentena.** Isola com um clique, ou sozinho no modo Conter. Vence no prazo e pode ser desfeita.
 - **Controle de aplicativos.** 163 aplicativos em 18 categorias, incluindo bancos, apostas e IA generativa, com regra por rede, domínio virtual, usuário, grupo, dia e horário.
+- **Login do Windows.** Reconhece quem entrou no computador, pelo Active Directory ou pelo Wi-Fi, e usa os grupos do AD nas regras.
 - **Domínios virtuais.** Separa redes, setores ou clientes no mesmo equipamento.
 - **Antimalware de rede.** Captura arquivos no tráfego, analisa, consulta o ClamAV e bloqueia o que já foi reconhecido.
-- **Limpeza de documentos.** Tira macros, scripts e arquivos escondidos de PDF e Office baixados pelo proxy, e entrega o documento limpo.
+- **Limpeza de documentos.** Tira macros, scripts e arquivos escondidos de PDF e Office baixados pelo proxy, e entrega o documento limpo. Faz o mesmo com anexos de e-mail.
+- **Senha da empresa em site falso.** Barra o envio quando alguém digita a conta da empresa em um site que não é dela.
 - **Sandbox para scripts.** Mostra o que um script faria, como baixar e executar um programa, e barra antes de chegar.
 - **QUIC.** Bloqueia o protocolo que desvia da inspeção, e o navegador volta ao HTTPS comum.
 - **Dados pessoais.** Avisa ou bloqueia CPF, CNPJ e cartão saindo sem criptografia, conferindo os dígitos para evitar alarme falso.
 - **Gerenciamento.** Serviços, administradores, cópia da configuração, atualizações e reinício em uma tela só, que também funciona no celular.
-- **Gestão central.** Acompanha vários firewalls, bloqueia um endereço em todos e copia regras entre eles.
+- **Gestão central.** Acompanha vários firewalls, bloqueia um endereço em todos e copia a configuração entre eles. Se a cópia cortar o acesso, o outro firewall volta sozinho ao que era.
 - **Assistente.** Responde perguntas em português sobre a sua rede. Só age depois do seu clique.
 - **Avisos.** Manda e-mail ou webhook quando um incidente passa do risco que você escolher, e quando a própria inspeção para. Também envia o relatório por dia, semana ou mês.
 - **Alta disponibilidade.** Um bloqueio ou uma quarentena vale nos dois firewalls do par e continua valendo na troca.
@@ -44,6 +46,7 @@ WAF, proxy com inspeção de HTTPS, antispam, SD-WAN e outros vêm de módulos o
 | ![Incidente com as etapas do ataque e o que fazer](docs/telas/incidente.jpg) | ![Ensaio mostrando quem seria afetado pelo bloqueio do TikTok](docs/telas/ensaio.jpg) |
 | ![Domínios virtuais](docs/telas/dominios.jpg) | ![Relatório de segurança da rede](docs/telas/relatorio.jpg) |
 | ![Gestão central com dois firewalls](docs/telas/frota.jpg) | ![Assistente respondendo como está a rede](docs/telas/assistente.jpg) |
+| ![Comparação antes de copiar a configuração para outro firewall](docs/telas/copia.jpg) | ![Quem entrou em cada computador, pelo login do Windows](docs/telas/login.jpg) |
 | ![Gerenciamento, com serviços, administradores e cópias](docs/telas/gerenciamento.jpg) | <img src="docs/telas/celular.jpg" alt="Central no celular" width="260"> |
 
 Os dados das telas são de ataques simulados no laboratório.

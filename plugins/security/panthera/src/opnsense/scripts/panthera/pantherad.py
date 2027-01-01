@@ -15,7 +15,7 @@ import traceback
 from queue import Empty, Full, Queue
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from lib import avisos, banco, cape, correlacao, ha, identidade, inteligencia, malware, miragem, regras, relatorio, resposta, util  # noqa: E402
+from lib import avisos, banco, cape, correlacao, ha, identidade, inteligencia, malware, miragem, presenca, regras, relatorio, resposta, util  # noqa: E402
 from lib.config import Config  # noqa: E402
 from lib.detectores import Detectores  # noqa: E402
 from lib.regras import aplicativos_vistos  # noqa: E402
@@ -32,6 +32,10 @@ PROXY = '/usr/local/etc/squid/pre-auth/60-panthera.conf'
 PROXY_TEXTO = ('# Gerado pelo Panthera NGFW.\n'
                'acl panthera_arquivos urlpath_regex -i \\.(pdf|docx?|docm|dotm|xls[xmb]?|ppt[xm]?|rtf|zip|rar|7z|exe|msi|dll|scr|ps1|vbs|jse|wsf|hta|bat|cmd|lnk|iso|img|jar)([?;]|$)\n'
                'request_header_access Range deny panthera_arquivos\nrequest_header_access Accept-Encoding deny panthera_arquivos\n')
+# O site anuncia QUIC neste cabeçalho; sem ele o navegador nem tenta, e a página abre sem a espera da recusa.
+PROXY_SEM_QUIC = 'reply_header_access Alt-Svc deny all\n'
+CORREIO = '/usr/local/etc/rc.conf.d/postfix'  # lido depois do arquivo do OPNsense, que não é alterado
+CORREIO_TEXTO = '# Gerado pelo Panthera NGFW.\npostfix_setup="%s"\n' % os.path.join(os.path.dirname(os.path.abspath(__file__)), 'postfix_preparar.sh')
 EVE_MAXIMO = 256 * 1024 * 1024
 
 
@@ -175,7 +179,7 @@ class Servico:
         self.resultados = Queue(maxsize=2000)
         self.conversas, self.nomes, self.vistos = {}, {}, {}
         self.servidores = set()
-        self.sem_sessoes = 0
+        self.sem_sessoes, self.macs, self.radius = 0, {}, None
         self.parada, self.religadas = 0, []
         self.na_cape = {l['sha256'] for l in banco.linhas(self.db, 'SELECT sha256 FROM cape')}
         self.isca = self.limpeza = None
@@ -183,7 +187,8 @@ class Servico:
         self.proximo = {}
         self.montar()
         threading.Thread(target=self._examinador, name='antimalware', daemon=True).start()
-        for nome, intervalo, tarefa in (('outro firewall do par', 15, self.falar_com_par), ('CAPE', 30, self.falar_com_cape), ('aviso', 5, self.enviar_avisos)):
+        for nome, intervalo, tarefa in (('outro firewall do par', 15, self.falar_com_par), ('CAPE', 30, self.falar_com_cape), ('aviso', 5, self.enviar_avisos),
+                                        ('grupos do AD', 15, self.ler_grupos), ('login por RADIUS', 1, self.ouvir_radius)):
             threading.Thread(target=self._de_fora, args=(nome, intervalo, tarefa), name=nome, daemon=True).start()
 
     def montar(self):
@@ -215,15 +220,33 @@ class Servico:
 
     def cuidar_da_limpeza(self):
         """Mantém o serviço de limpeza de pé enquanto estiver ligado, e o proxy sem atalhos que o driblem."""
-        quer = self.cfg.ligado and self.cfg.cdr
+        quer = self.cfg.ligado and (self.cfg.cdr or self.cfg.senha)
         if quer and (self.limpeza is None or self.limpeza.poll() is not None):
             if self.limpeza is not None:
                 registrar('limpeza de documentos caiu e será religada', syslog.LOG_WARNING)
             self.limpeza = subprocess.Popen([sys.executable, LIMPEZA], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if os.path.isdir(os.path.dirname(PROXY)):
-            usa = quer and '127.0.0.1:1345' in (self.cfg.xml.findtext('OPNsense/proxy/forward/icap/ResponseURL') or '')
-            if (usa or os.path.exists(PROXY)) and escrever(PROXY, PROXY_TEXTO if usa else None) and self.cfg.xml.findtext('OPNsense/proxy/general/enabled') == '1':
+            usa = self.cfg.ligado and self.cfg.cdr and '127.0.0.1:1345' in (self.cfg.xml.findtext('OPNsense/proxy/forward/icap/ResponseURL') or '')
+            texto = (PROXY_TEXTO if usa else '') + (PROXY_SEM_QUIC if self.cfg.ligado and self.cfg.quic == 'bloquear' else '')
+            if (texto or os.path.exists(PROXY)) and escrever(PROXY, texto or None) and self.cfg.xml.findtext('OPNsense/proxy/general/enabled') == '1':
                 configd('proxy', 'reload')
+        self.cuidar_do_correio()
+
+    def cuidar_do_correio(self):
+        """Põe a limpeza de anexos no Postfix, ou tira quando é desligada."""
+        postfix = self.cfg.xml.findtext('OPNsense/postfix/general/enabled') == '1'
+        usa = self.cfg.ligado and self.cfg.cdr and self.cfg.cdr_email and postfix
+        if not usa and not os.path.exists(CORREIO):
+            return
+        if os.path.exists(CORREIO):
+            with open(CORREIO, encoding='utf-8', errors='replace') as f:
+                if 'Panthera' not in f.readline():
+                    if self._hora_de('correio_ocupado', 86400):
+                        registrar('anexos: %s já existe e não é do Panthera; a limpeza de e-mail fica desligada' % CORREIO, syslog.LOG_WARNING)
+                    return
+        if escrever(CORREIO, CORREIO_TEXTO if usa else None) and postfix:
+            configd('template', 'reload', 'OPNsense/Postfix')
+            configd('postfix', 'restart')
 
     def receber_da_limpeza(self):
         try:
@@ -248,7 +271,8 @@ class Servico:
             caminho = os.path.join(ENTRADA, n)
             try:
                 with open(caminho, encoding='utf-8') as f:
-                    self._por(self.resultados, ('arquivo', json.load(f), None))
+                    r = json.load(f)
+                    self._por(self.resultados, (r.get('classe', 'arquivo'), r, None))
             except ValueError:
                 pass
             os.remove(caminho)
@@ -400,6 +424,20 @@ class Servico:
         if cfg.ligado and ha.destino(cfg):
             return ha.conversar(db, cfg)
 
+    def ler_grupos(self, db, cfg):
+        return presenca.atualizar_grupos(db, cfg) if cfg.ligado else None
+
+    def ouvir_radius(self, db, cfg):
+        quer = cfg.ligado and cfg.login and cfg.login_radius and bool(cfg.login_radius_segredo)
+        if self.radius and not quer:
+            self.radius.fechar()
+            self.radius = None
+        if not quer:
+            return None
+        if self.radius is None:
+            self.radius = presenca.Radius()
+        return self.radius.atender(db, cfg, self.macs, self.proprios)
+
     def falar_com_cape(self, db, cfg):
         if cfg.malware and cfg.cape_url:
             for r in cape.enviar_fila(db, cfg) + cape.acompanhar(db, cfg):
@@ -432,6 +470,10 @@ class Servico:
                 if util.em_redes(a, self.redes):
                     self.sinal({'detector': 'isca', 'ip': a, 'alvo': 'porta %d' % b, 'peso': 0.7,
                                 'titulo': 'Tocou na isca de %s (porta %d)' % (miragem.NOMES.get(b, 'rede'), b), 'detalhe': {'porta': b}})
+                continue
+            if tipo == 'senha':
+                self.sinal({'detector': 'senha_fora', 'ip': a['cliente'], 'alvo': a['site'], 'peso': 0.6 if a['barrado'] else 0.8,
+                            'titulo': 'Digitou a senha da empresa em %s%s' % (a['site'], ', e o envio foi barrado' if a['barrado'] else ''), 'detalhe': {'conta': a['conta'], 'barrado': a['barrado']}})
                 continue
             if tipo == 'cape':
                 self.veredito_da_cape(a)
@@ -538,12 +580,15 @@ class Servico:
             if os.path.exists(EVE) and os.path.getsize(EVE) > EVE_MAXIMO:
                 os.truncate(EVE, 0)
 
+    @staticmethod
+    def _vizinhos():
+        partes = (l.split() for l in subprocess.run(['/usr/sbin/arp', '-an'], capture_output=True, text=True).stdout.splitlines())
+        return {p[1].strip('()'): p[3] for p in partes if len(p) > 3 and ':' in p[3]}
+
     def identificar(self):
         """Dá nome aos endereços: MAC pela tabela ARP, nome pelo DHCP e usuário pelo portal e pela VPN."""
-        for linha in subprocess.run(['/usr/sbin/arp', '-an'], capture_output=True, text=True).stdout.splitlines():
-            p = linha.split()
-            if len(p) > 3 and ':' in p[3]:
-                self.db.execute('UPDATE ativo SET mac = ? WHERE ip = ?', (p[3], p[1].strip('()')))
+        for ip, mac in self._vizinhos().items():
+            self.db.execute('UPDATE ativo SET mac = ? WHERE ip = ?', (mac, ip))
         for caminho in ('/var/db/dnsmasq.leases',):
             if os.path.exists(caminho):
                 with open(caminho, encoding='utf-8', errors='replace') as f:
@@ -569,8 +614,11 @@ class Servico:
         self.db.commit()
 
     def quem_usa(self):
-        """Quem está em cada endereço agora, pelo portal, pela OpenVPN e pelo WireGuard. Quem saiu perde o nome: a regra dele não pode valer para o próximo."""
+        """Quem está em cada endereço agora, pelo login do Windows, pelo Wi-Fi, pelo portal e pelas VPNs. Quem saiu perde o nome: a regra dele não pode valer para o próximo."""
         usuarios, falhou = {}, False
+        self.macs = self._vizinhos()
+        if self.cfg.login:
+            usuarios = presenca.atuais(self.db, self.cfg, self.macs)
         try:
             if self.cfg.xml.find('OPNsense/captiveportal/zones/zone') is not None:
                 for c in json.loads(configd('captiveportal', 'list_clients', 'todas') or '[]'):  # o que não é número traz todas as zonas
@@ -604,8 +652,9 @@ class Servico:
         sessoes = {}
         for ip, usuario in usuarios.items():
             sessoes.setdefault(usuario, set()).add(ip)
-        if sessoes != self.cfg.sessoes:
-            self.cfg.sessoes = sessoes
+        grupos = (banco.ler_estado(self.db, 'grupos_ad') or {}).get('grupos', {}) if self.cfg.login else {}
+        if sessoes != self.cfg.sessoes or grupos != self.cfg.grupos:
+            self.cfg.sessoes, self.cfg.grupos = sessoes, grupos
             self.proximo['suricata'] = 0
 
     def medir_regras(self):
@@ -628,6 +677,7 @@ class Servico:
 
     def rodar(self):
         leitor = Leitor(EVE)
+        subprocess.run(['/usr/local/bin/php', os.path.join(os.path.dirname(LIMPEZA), 'config_remota.php'), 'retomar'], stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
         registrar('iniciado em modo %s' % ('conter' if self.cfg.conter else 'observar'))
         while not self.parar.is_set():
             if self.recarregar.is_set():

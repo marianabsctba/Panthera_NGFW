@@ -21,6 +21,16 @@ class Panthera extends BaseModel
                 break;
             }
         }
+        if ($this->senha->ligado->isEqual('1') && $this->senha->dominios->isEmpty() && $this->senha->redes_windows->isEmpty()) {
+            $mensagens->appendMessage(new Message('Informe o domínio de e-mail da empresa.', 'senha.dominios'));
+        }
+        if ($this->login->radius->isEqual('1')) {
+            foreach (['radius_segredo' => 'Informe o segredo.', 'radius_clientes' => 'Informe de onde os avisos chegam.'] as $campo => $texto) {
+                if ($this->login->$campo->isEmpty()) {
+                    $mensagens->appendMessage(new Message($texto, 'login.' . $campo));
+                }
+            }
+        }
         $donos = [];
         foreach ($this->dominios->dominio->iterateItems() as $dominio) {
             foreach (array_filter(explode(',', $dominio->interfaces->getValue())) as $interface) {

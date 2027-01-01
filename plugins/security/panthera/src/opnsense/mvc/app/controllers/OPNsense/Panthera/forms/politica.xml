@@ -45,7 +45,7 @@
         <id>politica.usuarios</id>
         <label>Usuários ou grupos</label>
         <type>select_multiple</type>
-        <help>Vale enquanto a pessoa estiver conectada pelo portal, pela OpenVPN ou pelo WireGuard. Grupos são os do próprio firewall.</help>
+        <help>Vale enquanto a pessoa estiver conectada pelo portal, pelo login do Windows, pela OpenVPN ou pelo WireGuard. Grupos são os do próprio firewall e os do Active Directory. Na VPN, a regra só vale se o tráfego dela for inspecionado: confira em Nota de segurança.</help>
         <style>tokenize</style>
         <allownew>true</allownew>
     </field>

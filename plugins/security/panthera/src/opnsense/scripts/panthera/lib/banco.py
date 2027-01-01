@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS aviso (
   tentativas INTEGER DEFAULT 0, proxima REAL, enviado REAL, erro TEXT DEFAULT '', UNIQUE (chave, canal));
 CREATE TABLE IF NOT EXISTS cape (
   sha256 TEXT PRIMARY KEY, tarefa INTEGER, quando REAL, cliente TEXT, servidor TEXT, nome TEXT, fim REAL, veredito TEXT, motivo TEXT);
+CREATE TABLE IF NOT EXISTS presenca (ip TEXT PRIMARY KEY, usuario TEXT, quando REAL, fonte TEXT, mac TEXT DEFAULT '');
 CREATE TABLE IF NOT EXISTS regra_uso (regra TEXT PRIMARY KEY, desde REAL, ultimo REAL, pacotes INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS estado (chave TEXT PRIMARY KEY, valor TEXT);
 """

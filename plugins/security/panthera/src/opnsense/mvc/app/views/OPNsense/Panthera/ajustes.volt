@@ -5,6 +5,8 @@
     <li><a data-toggle="tab" href="#miragem">Miragem</a></li>
     <li><a data-toggle="tab" href="#malware">Antimalware</a></li>
     <li><a data-toggle="tab" href="#limpeza">Limpeza de documentos</a></li>
+    <li><a data-toggle="tab" href="#senha">Senha da empresa</a></li>
+    <li><a data-toggle="tab" href="#login">Login do Windows</a></li>
     <li><a data-toggle="tab" href="#dlp">Dados pessoais</a></li>
     <li><a data-toggle="tab" href="#inteligencia">Listas de ameaças</a></li>
     <li><a data-toggle="tab" href="#avisos">Avisos e relatório</a></li>
@@ -18,6 +20,14 @@
     <div id="limpeza" class="tab-pane fade in">
         {{ partial('layout_partials/base_form', ['fields': form_limpeza, 'id': 'frm_limpeza']) }}
         <div class="pn pn-dentro" id="pn-limpeza"></div>
+    </div>
+    <div id="senha" class="tab-pane fade in">
+        {{ partial('layout_partials/base_form', ['fields': form_senha, 'id': 'frm_senha']) }}
+        <div class="pn pn-dentro" id="pn-senha"></div>
+    </div>
+    <div id="login" class="tab-pane fade in">
+        {{ partial('layout_partials/base_form', ['fields': form_login, 'id': 'frm_login']) }}
+        <div class="pn pn-dentro" id="pn-login"></div>
     </div>
     <div id="dlp" class="tab-pane fade in">{{ partial('layout_partials/base_form', ['fields': form_dlp, 'id': 'frm_dlp']) }}</div>
     <div id="inteligencia" class="tab-pane fade in">
@@ -36,7 +46,7 @@
 {{ partial('layout_partials/base_dialog', ['fields': formFonte, 'id': gradeFonte['edit_dialog_id'], 'label': 'Lista de ameaças']) }}
 <script>
 $(function () {
-    const partes = ['geral', 'miragem', 'malware', 'limpeza', 'dlp', 'inteligencia', 'avisos', 'assistente'];
+    const partes = ['geral', 'miragem', 'malware', 'limpeza', 'senha', 'login', 'dlp', 'inteligencia', 'avisos', 'assistente'];
     const mapa = {};
     partes.forEach(function (p) { mapa['frm_' + p] = '/api/panthera/ajustes/get'; });
     mapDataToFormUI(mapa).done(function () {

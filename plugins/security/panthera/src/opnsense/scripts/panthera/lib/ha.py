@@ -4,7 +4,7 @@ import os
 import subprocess
 import time
 
-from . import resposta, util
+from . import presenca, resposta, util
 from .banco import linhas
 
 ENVIO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'ha_par.php')
@@ -27,7 +27,8 @@ def reserva(saida=None):
 
 def estado(db):
     """A última decisão sobre cada endereço, inclusive as desfeitas: sem elas, o par traria de volta o que foi liberado."""
-    return linhas(db, 'SELECT %s FROM acao WHERE id IN (SELECT max(id) FROM acao GROUP BY tipo, alvo) ORDER BY id DESC LIMIT 5000' % ', '.join(CAMPOS))
+    acoes = linhas(db, 'SELECT %s FROM acao WHERE id IN (SELECT max(id) FROM acao GROUP BY tipo, alvo) ORDER BY id DESC LIMIT 5000' % ', '.join(CAMPOS))
+    return acoes + [{'presenca': linhas(db, 'SELECT ip, usuario, quando, fonte FROM presenca')}]
 
 
 def _instante(a):
@@ -43,6 +44,9 @@ def _valida(a):
 def juntar(db, cfg, recebidas):
     """Fica com a decisão mais recente sobre cada endereço. Devolve quantas mudaram aqui."""
     agora, novas, mexidos = time.time(), [], set()
+    for a in recebidas if cfg.login and isinstance(recebidas, list) else []:
+        if isinstance(a, dict) and 'presenca' in a:
+            presenca.juntar(db, cfg, a['presenca'], cfg.enderecos_proprios())
     for a in recebidas if isinstance(recebidas, list) else []:
         if not _valida(a) or a['quando'] > agora + 300 or (a.get('desfeita') or 0) > agora + 300:
             continue

@@ -140,6 +140,16 @@ function panthera_firewall($fw)
         }
     }
 
+    $login = $config['OPNsense']['Panthera']['login'] ?? [];
+    if (!empty($login['ligado']) && !empty($login['radius'])) {
+        foreach (array_filter(explode(',', $login['radius_clientes'] ?? '')) as $cliente) {
+            $fw->registerFilterRule(2, [
+                'ipprotocol' => 'inet', 'direction' => 'in', 'type' => 'pass', 'quick' => true, 'protocol' => 'udp', 'from' => $cliente,
+                'to' => '(self)', 'to_port' => '1813', 'descr' => 'Panthera: login por RADIUS',
+            ]);
+        }
+    }
+
     $regras = [
         ['de' => 'panthera_quarentena', 'direcao' => 'in', 'nome' => 'Panthera: dispositivo em quarentena'],
         ['para' => 'panthera_quarentena', 'direcao' => 'out', 'nome' => 'Panthera: acesso a dispositivo em quarentena'],

@@ -6,4 +6,16 @@
             <pattern>api/panthera/*</pattern>
         </patterns>
     </page-panthera>
+    <page-panthera-login>
+        <name>Panthera NGFW: avisar logins do domínio</name>
+        <patterns>
+            <pattern>api/panthera/presenca/registrar</pattern>
+        </patterns>
+    </page-panthera-login>
+    <page-panthera-configuracao>
+        <name>Panthera NGFW: receber configuração de outro firewall</name>
+        <patterns>
+            <pattern>api/pantheraremoto/configuracao/*</pattern>
+        </patterns>
+    </page-panthera-configuracao>
 </acl>

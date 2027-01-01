@@ -8,6 +8,8 @@ from . import util
 
 # detector: (fase, técnica do MITRE ATT&CK, nome, o que fazer)
 CATALOGO = {
+    'senha_fora': ('acesso', 'T1566.002', 'Senha da empresa digitada em outro site',
+                   'Troque a senha da conta agora e encerre as sessões abertas dela. Se o site for legítimo, ponha na lista de permitidos.'),
     'varredura_portas': ('reconhecimento', 'T1046', 'Varredura de portas',
                          'Confirme se é uma ferramenta de inventário. Se não for, isole o dispositivo.'),
     'varredura_rede': ('reconhecimento', 'T1018', 'Varredura da rede',

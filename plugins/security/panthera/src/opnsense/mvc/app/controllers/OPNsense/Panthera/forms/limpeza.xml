@@ -11,4 +11,10 @@
         <type>checkbox</type>
         <help>O arquivo é examinado antes da entrega, então vale já no primeiro download. Precisa do antimalware ligado.</help>
     </field>
+    <field>
+        <id>panthera.limpeza.email</id>
+        <label>Limpar anexos de e-mail</label>
+        <type>checkbox</type>
+        <help>Vale para as mensagens que chegam de fora pelo Postfix deste firewall. Mensagem assinada não é alterada, e a cifrada não pode ser lida.</help>
+    </field>
 </form>

@@ -1,5 +1,6 @@
 """Nota de segurança da configuração, com o que corrigir e onde. Só lê o config.xml e o estado dos serviços."""
 import os
+import re
 import subprocess
 import time
 
@@ -34,6 +35,34 @@ def _regras(raiz):
 
 def _rodando(processo):
     return subprocess.run(['/bin/pgrep', '-q', '-x', processo], capture_output=True).returncode == 0
+
+
+def _regras_carregadas():
+    try:
+        return subprocess.run(['/sbin/pfctl', '-sr'], capture_output=True, text=True, timeout=10).stdout or ''
+    except (OSError, subprocess.TimeoutExpired):
+        return ''
+
+
+def vpn_sem_inspecao(x, regras):
+    """VPNs ligadas cujo tráfego não passa pelo IPS. Devolve (todas, as que escapam).
+    Em netmap, o Suricata recebe os pacotes do WireGuard, mas não os do OpenVPN. Em divert, vale o que a primeira regra que libera a VPN manda."""
+    vpns = [('ovpns' + (i.findtext('vpnid') or ''), 'openvpn', 'OpenVPN ' + (i.findtext('description') or i.findtext('vpnid') or ''))
+            for i in x.findall('OPNsense/OpenVPN/Instances/Instance') if i.findtext('enabled') == '1' and i.findtext('role') == 'server']
+    if _sim(x, 'OPNsense/wireguard/general/enabled'):
+        vpns += [('wg' + (s.findtext('instance') or ''), 'wireguard', 'WireGuard ' + (s.findtext('name') or ''))
+                 for s in x.findall('OPNsense/wireguard/server/servers/server') if s.findtext('enabled') == '1']
+    ligado, modo = _sim(x, 'OPNsense/IDS/general/enabled'), x.findtext('OPNsense/IDS/general/mode') or 'pcap'
+    nomes = {(x.findtext('interfaces/%s/if' % n) or '') for n in (x.findtext('OPNsense/IDS/general/interfaces') or '').split(',') if re.fullmatch(r'\w+', n)}
+
+    def inspecionada(aparelho, grupo):
+        if modo != 'divert':
+            return aparelho in nomes and grupo == 'wireguard'
+        for r in regras.splitlines():
+            if re.match(r'pass in (log )?(quick )?on (%s|%s) ' % (re.escape(aparelho), grupo), r) and ' inet6 ' not in r and ' port = ' not in r:
+                return ' divert-to ' in r
+        return False
+    return [v[2].strip() for v in vpns], [nome.strip() for aparelho, grupo, nome in vpns if not (ligado and inspecionada(aparelho, grupo))]
 
 
 def sem_uso(cfg, db, agora, dias=30):
@@ -92,6 +121,11 @@ def avaliar(cfg, rodando=_rodando, agora=None, db=None):
          'Sem ela, o NDR, o controle de aplicativos e o antimalware ficam cegos.', 'Use Ativar proteção na Central.', '/ui/panthera/', 'CIS 13.3, ISO A.8.16')
     item('ips_bloqueia', 'Proteção', 6, ids and (x.findtext('OPNsense/IDS/general/mode') or 'pcap') in ('netmap', 'divert'), 'IPS em modo de bloqueio',
          'No modo de observação, as regras de bloqueio só avisam.', 'Troque o modo de captura em Detecção de intrusão.', '/ui/ids', 'CIS 13.8, ISO A.8.20')
+    vpns, escapam = vpn_sem_inspecao(x, _regras_carregadas())
+    if vpns:
+        item('vpn_inspecao', 'Proteção', 5, not escapam, 'Tráfego das VPNs inspecionado',
+             'Fora da inspeção, regra de aplicativo e regra por pessoa não valem para quem está na VPN' + (': ' + ', '.join(escapam[:5]) if escapam else '') + '.',
+             'Em Detecção de intrusão, use o modo Divert. Depois, na regra que libera cada rede e cada VPN, escolha Intrusion Detection no campo Divert-to.', '/ui/ids', 'CIS 13.3, ISO A.8.20')
     item('ips_regras', 'Proteção', 6, len([f for f in x.findall('OPNsense/IDS/files/file') if f.findtext('enabled') == '1']) > 0, 'Assinaturas de ataque instaladas',
          'O IPS só reconhece o que está nas assinaturas.', 'Baixe e ative as regras ET Open.', '/ui/ids#rulesets', 'CIS 13.3, ISO A.8.7')
     item('dns_filtro', 'Proteção', 5, any(b.findtext('enabled') == '1' for b in x.findall('OPNsense/unboundplus/dnsbl/blocklist')) or _sim(x, 'OPNsense/unboundplus/dnsbl/enabled'),

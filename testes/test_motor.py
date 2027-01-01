@@ -334,6 +334,22 @@ class Outros(unittest.TestCase):
         self.assertEqual(ensaio.ensaiar(db, 'endereco', '203.0.113.0/24')['vezes'], 2)
         self.assertFalse(ensaio.ensaiar(db, 'porta', "1; DROP")['ok'])
 
+    def test_vpn_sem_inspecao(self):
+        def xml(modo, interfaces='lan,opt3,opt4'):
+            return ET.fromstring('<o><interfaces><lan><if>em0</if></lan><opt3><if>ovpns1</if></opt3><opt4><if>wg0</if></opt4></interfaces><OPNsense>'
+                                 '<IDS><general><enabled>1</enabled><mode>%s</mode><interfaces>%s</interfaces></general></IDS>'
+                                 '<OpenVPN><Instances><Instance><enabled>1</enabled><role>server</role><vpnid>1</vpnid><description>equipe</description></Instance></Instances></OpenVPN>'
+                                 '<wireguard><general><enabled>1</enabled></general><server><servers><server><enabled>1</enabled><instance>0</instance><name>casa</name></server></servers></server></wireguard>'
+                                 '</OPNsense></o>' % (modo, interfaces))
+        duas = ['OpenVPN equipe', 'WireGuard casa']
+        self.assertEqual(postura.vpn_sem_inspecao(xml('netmap', 'lan'), ''), (duas, duas))
+        self.assertEqual(postura.vpn_sem_inspecao(xml('netmap'), '')[1], ['OpenVPN equipe'])
+        certas = 'pass in quick on ovpns1 inet all flags S/SA keep state divert-to 8000\npass in quick on wg0 inet all keep state divert-to 8000\n'
+        self.assertEqual(postura.vpn_sem_inspecao(xml('divert'), certas)[1], [])
+        # a regra do grupo vem antes e libera sem inspecionar
+        self.assertEqual(postura.vpn_sem_inspecao(xml('divert'), 'pass in quick on openvpn inet all keep state\n' + certas)[1], ['OpenVPN equipe'])
+        self.assertEqual(postura.vpn_sem_inspecao(xml('divert'), '')[1], duas)
+
     def test_postura(self):
         r = postura.avaliar(config(), rodando=lambda p: False)
         self.assertTrue(0 <= r['nota'] <= 100)

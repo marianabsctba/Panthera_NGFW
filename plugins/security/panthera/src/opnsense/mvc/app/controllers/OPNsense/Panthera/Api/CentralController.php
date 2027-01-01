@@ -167,6 +167,11 @@ class CentralController extends ApiControllerBase
         return $this->mudanca('perguntar', [mb_substr(trim($this->request->getPost('pergunta', null, '')), 0, 500)]);
     }
 
+    public function loginsAction()
+    {
+        return $this->motor('logins');
+    }
+
     public function limpezaAction()
     {
         return $this->motor('limpeza');
@@ -226,6 +231,43 @@ class CentralController extends ApiControllerBase
             return ['ok' => false, 'mensagem' => 'Escolha pelo menos um firewall.'];
         }
         return $this->mudanca('frota_enviar', [$escolhidos]);
+    }
+
+    public function configSecoesAction()
+    {
+        return $this->motor('config_secoes');
+    }
+
+    private function configuracao($comando, $solto = false)
+    {
+        $escolhidos = $this->request->getPost('firewalls', null, '');
+        $secoes = $this->request->getPost('secoes', null, '');
+        if (!$this->request->isPost() || !preg_match('/^[0-9a-f-]{36}(,[0-9a-f-]{36})*$/', $escolhidos)) {
+            return ['ok' => false, 'mensagem' => 'Escolha pelo menos um firewall.'];
+        }
+        if (!preg_match('/^[\w-]{1,40}(,[\w-]{1,40})*$/', $secoes)) {
+            return ['ok' => false, 'mensagem' => 'Escolha pelo menos uma seção.'];
+        }
+        if (!$solto) {
+            return $this->motor($comando, [$escolhidos, $secoes]);
+        }
+        (new Backend())->configdpRun('panthera ' . $comando, [$escolhidos, $secoes], true);
+        return ['ok' => true];
+    }
+
+    public function configCompararAction()
+    {
+        return $this->configuracao('config_comparar_la');
+    }
+
+    public function configEnviarAction()
+    {
+        return $this->configuracao('config_enviar', true);
+    }
+
+    public function configEnvioAction()
+    {
+        return $this->motor('config_envio');
     }
 
     public function frotaImpressaoAction()

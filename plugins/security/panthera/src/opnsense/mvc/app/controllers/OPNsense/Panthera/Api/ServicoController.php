@@ -30,21 +30,23 @@ class ServicoController extends ApiMutableServiceControllerBase
     }
 
     /**
-     * Com a limpeza desligada, o proxy não pode continuar mandando arquivos para ela.
+     * O proxy só pode chamar o Panthera para o que está ligado. Se ele ainda não foi ligado pela tela, fica como está.
      */
-    private function soltarProxy()
+    private function acertarProxy()
     {
-        $panthera = $this->getModel();
-        if (((string)$panthera->geral->ligado == '1' && (string)$panthera->limpeza->ligado == '1') || !class_exists('\\OPNsense\\Proxy\\Proxy')) {
+        if (!class_exists('\\OPNsense\\Proxy\\Proxy')) {
             return;
         }
         $proxy = new \OPNsense\Proxy\Proxy();
-        if ((string)$proxy->forward->icap->enable != '1' || strpos((string)$proxy->forward->icap->ResponseURL, '127.0.0.1:1345') === false) {
+        $icap = $proxy->forward->icap;
+        if ((string)$icap->enable != '1' || strpos($icap->ResponseURL . ' ' . $icap->RequestURL, '127.0.0.1:1345') === false) {
             return;
         }
         Config::getInstance()->lock();
-        $proxy->forward->icap->enable = '0';
-        $proxy->forward->icap->ResponseURL = '';
+        if (!AjustesController::acertarProxy($proxy, $this->getModel())) {
+            Config::getInstance()->unlock();
+            return;
+        }
         $proxy->serializeToConfig(false, true);
         Config::getInstance()->save();
         $backend = new Backend();
@@ -60,7 +62,7 @@ class ServicoController extends ApiMutableServiceControllerBase
             return ['status' => 'failed'];
         }
         Alias::flushCacheData();
-        $this->soltarProxy();
+        $this->acertarProxy();
         $resultado = parent::reconfigureAction();
         /* baixa as listas em segundo plano, para a tela não ficar esperando */
         (new Backend())->configdRun('panthera atualizar_fontes', true);

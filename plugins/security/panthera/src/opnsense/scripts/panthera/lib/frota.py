@@ -3,13 +3,17 @@ import base64
 import hashlib
 import http.client
 import json
+import os
 import socket
 import ssl
+import subprocess
+import threading
 import time
+import zlib
 from concurrent.futures import ThreadPoolExecutor
 from urllib.parse import urlsplit
 
-from .banco import guardar_estado, ler_estado
+from .banco import abrir, guardar_estado, ler_estado
 
 MAXIMO = 8 * 1024 * 1024
 
@@ -121,6 +125,87 @@ def bloquear(cfg, ip, minutos, motivo):
         r = pedir(f, 'panthera/central/agir', {'tipo': 'bloqueio', 'alvo': ip, 'minutos': int(minutos), 'motivo': 'Gestão central: ' + motivo}, 60)
         return {'ok': bool(r.get('ok')), 'mensagem': str(r.get('mensagem', ''))[:200]}
     return _em_todos(cfg, lambda f: _resultado(f, fazer))
+
+
+# Configuração inteira
+
+LOCAL = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'config_remota.php')
+REMOTO = 'pantheraremoto/configuracao/'
+SEM_ACESSO = 'A chave não tem permissão para trocar a configuração lá. No outro firewall, dê à conta dela a permissão "Panthera NGFW: receber configuração de outro firewall".'
+
+
+def _daqui(secoes):
+    r = subprocess.run(['/usr/local/bin/php', LOCAL, 'exportar', secoes], capture_output=True, text=True, timeout=60)
+    dados = json.loads(r.stdout or '{}')
+    if not dados.get('ok'):
+        raise Falha(dados.get('mensagem', 'Não foi possível ler a configuração daqui.'))
+    return {'dados': base64.b64encode(zlib.compress(json.dumps(dados).encode())).decode()}
+
+
+def _pedir_config(f, caminho, dados=None, espera=130):
+    try:
+        return pedir(f, REMOTO + caminho, dados, espera)
+    except Falha as erro:
+        raise Falha(SEM_ACESSO if 'permissão' in str(erro) else 'Atualize o Panthera desse firewall antes.' if 'não está instalado' in str(erro) else str(erro)) from None
+
+
+def comparar_config(cfg, escolhidos, secoes):
+    """O que mudaria em cada firewall. Nada é alterado."""
+    pacote, alvos = _daqui(secoes), [f for f in cfg.frota if f['uuid'] in escolhidos]
+    with ThreadPoolExecutor(max_workers=8) as p:
+        return {'ok': True, 'firewalls': list(p.map(lambda f: {'uuid': f['uuid'], **_resultado(f, lambda f: _pedir_config(f, 'comparar', pacote))}, alvos))}
+
+
+def enviar_config(db, cfg, escolhidos, secoes, pausa=3, limite=600):
+    """Aplica em cada firewall e só confirma se ainda conseguir falar com ele. Sem a confirmação, o outro lado desfaz sozinho."""
+    alvos, trava = [f for f in cfg.frota if f['uuid'] in escolhidos], threading.Lock()
+    envio = {'quando': time.time(), 'firewalls': {f['uuid']: {'nome': f['nome'], 'fase': 'enviando'} for f in alvos}}
+    caminho = db.execute('PRAGMA database_list').fetchone()[2]
+
+    def anotar(f=None, **campos):
+        with trava:
+            if f:
+                envio['firewalls'][f['uuid']].update(campos)
+            outro = abrir(caminho)
+            guardar_estado(outro, 'config_envio', {**envio, 'visto': time.time()})
+            outro.commit()
+            outro.close()
+
+    def fazer(f):
+        try:
+            r = _pedir_config(f, 'aplicar', pacote)
+            if not r.get('ok'):
+                raise Falha(str(r.get('mensagem', 'recusado'))[:500])
+            numero, fim, confirmou = r['id'], time.time() + limite, False
+            anotar(f, fase='aplicando')
+            while time.time() < fim:
+                time.sleep(pausa)
+                anotar()
+                try:
+                    fase = _pedir_config(f, 'situacao/' + numero, None, 15).get('fase')
+                    if fase == 'aguardando' and not confirmou:
+                        confirmou = bool(_pedir_config(f, 'confirmar/' + numero, {}, 15).get('ok'))
+                except Falha:
+                    continue  # o painel de lá reinicia ou as regras novas cortaram o acesso: o prazo de lá decide
+                if fase == 'pronto':
+                    return anotar(f, fase='pronto', ok=True, mensagem='Aplicado e confirmado.')
+                if fase == 'desfeito':
+                    return anotar(f, fase='desfeito', ok=False, mensagem='A configuração nova cortou o acesso daqui, e o firewall voltou ao que era.')
+            raise Falha('O firewall não voltou a responder. Sem a confirmação daqui, ele volta sozinho ao que era.')
+        except Falha as erro:
+            anotar(f, fase='erro', ok=False, mensagem=str(erro))
+        except Exception as erro:
+            anotar(f, fase='erro', ok=False, mensagem='Falha inesperada: %s' % type(erro).__name__)
+    anotar()
+    try:
+        pacote = _daqui(secoes)
+    except Falha as erro:
+        for f in alvos:
+            anotar(f, fase='erro', ok=False, mensagem=str(erro))
+        return {'ok': False, 'mensagem': str(erro)}
+    with ThreadPoolExecutor(max_workers=8) as p:
+        list(p.map(fazer, alvos))
+    return {'ok': True}
 
 
 LIMITES = ('usuarios', 'dias', 'inicio', 'fim')

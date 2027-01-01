@@ -1,0 +1,56 @@
+<form>
+    <field>
+        <id>panthera.login.ligado</id>
+        <label>Reconhecer quem entrou pelo Windows ou pelo Wi-Fi</label>
+        <type>checkbox</type>
+        <help>Liga cada endereço à pessoa que entrou nele. As regras por usuário passam a valer sem portal.</help>
+    </field>
+    <field>
+        <id>panthera.login.validade</id>
+        <label>Validade do login, em horas</label>
+        <type>text</type>
+        <help>Depois desse tempo sem um novo login, o endereço volta a ficar sem nome.</help>
+    </field>
+    <field>
+        <id>panthera.login.diretorio</id>
+        <label>Servidor do AD para os grupos</label>
+        <type>dropdown</type>
+        <help>Um servidor LDAP cadastrado em Sistema, Acesso, Servidores. Os grupos citados nas regras são lidos dele, inclusive grupo dentro de grupo.</help>
+    </field>
+    <field>
+        <id>panthera.login.ignorar</id>
+        <label>Contas a ignorar</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>Contas de serviço, de backup ou de inventário, que entram em muitos computadores.</help>
+    </field>
+    <field>
+        <id>panthera.login.ignorar_enderecos</id>
+        <label>Endereços a ignorar</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>Servidores de terminal e outros em que várias pessoas usam o mesmo endereço.</help>
+    </field>
+    <field>
+        <id>panthera.login.radius</id>
+        <label>Receber logins por RADIUS</label>
+        <type>checkbox</type>
+        <help>Para Wi-Fi e switches com login por pessoa. O equipamento envia a contabilidade RADIUS para a porta 1813 deste firewall.</help>
+    </field>
+    <field>
+        <id>panthera.login.radius_segredo</id>
+        <label>Segredo do RADIUS</label>
+        <type>password</type>
+        <help>O mesmo cadastrado no ponto de acesso ou no switch.</help>
+    </field>
+    <field>
+        <id>panthera.login.radius_clientes</id>
+        <label>Equipamentos que enviam</label>
+        <type>select_multiple</type>
+        <style>tokenize</style>
+        <allownew>true</allownew>
+        <help>Endereços dos pontos de acesso, switches ou do servidor RADIUS.</help>
+    </field>
+</form>
